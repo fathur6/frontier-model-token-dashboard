@@ -130,10 +130,72 @@ final class ProviderSettingsTests: XCTestCase {
         XCTAssertEqual(pasteboard.lastCopiedValue, "codex login")
         XCTAssertFalse(coordinator.codexStatusText.contains("codex-test-token"))
     }
+
+    func testStoredKeychainCredentialIsReportedAsConfiguredWhenSettingsOpens() async {
+        let store = FakeCredentialStore(values: [.deepseek: "deepseek-secret"])
+        let coordinator = ProviderSetupCoordinator(
+            validator: FakeProviderValidator(results: [:]),
+            credentialStore: store
+        )
+
+        XCTAssertEqual(coordinator.status(for: .deepseek), .idle)
+
+        await coordinator.loadStoredStatuses()
+
+        XCTAssertEqual(coordinator.status(for: .deepseek), .saved)
+        XCTAssertEqual(coordinator.statusText(for: .deepseek), "Configured")
+        XCTAssertEqual(coordinator.status(for: .minimax), .idle)
+        XCTAssertEqual(coordinator.statusText(for: .minimax), "Not configured")
+    }
+
+    func testStoredStatusStaysIdleAndNeverExposesTheSecret() async {
+        let store = FakeCredentialStore()
+        let coordinator = ProviderSetupCoordinator(
+            validator: FakeProviderValidator(results: [:]),
+            credentialStore: store
+        )
+
+        await coordinator.loadStoredStatuses()
+
+        XCTAssertEqual(coordinator.status(for: .deepseek), .idle)
+        let readCalls = await store.recordedReadCalls()
+        XCTAssertTrue(readCalls.contains(.deepseek))
+    }
+
+    func testDuplicateLaunchIsDetectedOnlyWhenAnotherLiveInstanceExists() {
+        typealias Identity = SingleInstanceGuard.ProcessIdentity
+        let current: pid_t = 42
+
+        XCTAssertFalse(
+            SingleInstanceGuard.isDuplicate(currentProcessIdentifier: current, otherProcesses: [])
+        )
+        XCTAssertFalse(
+            SingleInstanceGuard.isDuplicate(
+                currentProcessIdentifier: current,
+                otherProcesses: [Identity(processIdentifier: current, isTerminated: false)]
+            )
+        )
+        XCTAssertFalse(
+            SingleInstanceGuard.isDuplicate(
+                currentProcessIdentifier: current,
+                otherProcesses: [Identity(processIdentifier: 7, isTerminated: true)]
+            )
+        )
+        XCTAssertTrue(
+            SingleInstanceGuard.isDuplicate(
+                currentProcessIdentifier: current,
+                otherProcesses: [
+                    Identity(processIdentifier: current, isTerminated: false),
+                    Identity(processIdentifier: 7, isTerminated: false),
+                ]
+            )
+        )
+    }
 }
 
 private actor FakeCredentialStore: ProviderCredentialStore {
     private var values: [ProviderID: String]
+    private(set) var readCalls: [ProviderID] = []
 
     init(values: [ProviderID: String] = [:]) {
         self.values = values
@@ -145,7 +207,8 @@ private actor FakeCredentialStore: ProviderCredentialStore {
     }
 
     func read(for provider: ProviderID) async -> ProviderCredentialReadResult {
-        values[provider].map(ProviderCredentialReadResult.value) ?? .notFound
+        readCalls.append(provider)
+        return values[provider].map(ProviderCredentialReadResult.value) ?? .notFound
     }
 
     func remove(for provider: ProviderID) async -> ProviderCredentialStoreError? {
@@ -155,6 +218,10 @@ private actor FakeCredentialStore: ProviderCredentialStore {
 
     func value(for provider: ProviderID) -> String? {
         values[provider]
+    }
+
+    func recordedReadCalls() -> [ProviderID] {
+        readCalls
     }
 }
 

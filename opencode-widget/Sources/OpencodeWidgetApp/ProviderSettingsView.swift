@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 #if canImport(OpencodeWidgetShared)
 import OpencodeWidgetShared
@@ -10,15 +11,22 @@ struct ProviderSettingsView: View {
     @State private var expandedProviders: Set<ProviderID> = []
     @State private var candidateKeys: [ProviderID: String] = [:]
 
+    private let onCredentialsChanged: @MainActor () -> Void
+
     @MainActor
-    init(preferences: ProviderDisplayPreferences) {
-        self.init(preferences: preferences, coordinator: ProviderSetupCoordinator())
+    init(preferences: ProviderDisplayPreferences, onCredentialsChanged: @escaping @MainActor () -> Void = {}) {
+        self.init(preferences: preferences, coordinator: ProviderSetupCoordinator(), onCredentialsChanged: onCredentialsChanged)
     }
 
     @MainActor
-    init(preferences: ProviderDisplayPreferences, coordinator: ProviderSetupCoordinator) {
+    init(
+        preferences: ProviderDisplayPreferences,
+        coordinator: ProviderSetupCoordinator,
+        onCredentialsChanged: @escaping @MainActor () -> Void = {}
+    ) {
         _preferences = State(initialValue: preferences)
         _coordinator = State(initialValue: coordinator)
+        self.onCredentialsChanged = onCredentialsChanged
     }
 
     var body: some View {
@@ -40,6 +48,10 @@ struct ProviderSettingsView: View {
             .padding(20)
         }
         .frame(minWidth: 440, idealWidth: 440, maxWidth: 440, minHeight: 300, maxHeight: 520)
+        // The app is an LSUIElement accessory, so the window can otherwise open
+        // behind whatever app is frontmost and look like nothing happened.
+        .onAppear { NSApp.activate(ignoringOtherApps: true) }
+        .task { await coordinator.loadStoredStatuses() }
     }
 
     @ViewBuilder
@@ -69,7 +81,12 @@ struct ProviderSettingsView: View {
                     .buttonStyle(.bordered)
 
                     Button("Remove", role: .destructive) {
-                        Task { await coordinator.removeCredential(for: provider) }
+                        Task {
+                            await coordinator.removeCredential(for: provider)
+                            guard coordinator.status(for: provider) == .removed else { return }
+                            candidateKeys[provider] = ""
+                            onCredentialsChanged()
+                        }
                     }
                     .buttonStyle(.bordered)
                     .disabled(coordinator.isSaving(provider))
@@ -84,7 +101,13 @@ struct ProviderSettingsView: View {
                         HStack(spacing: 8) {
                             Button {
                                 let candidate = candidateKeys[provider, default: ""]
-                                Task { await coordinator.save(candidate: candidate, for: provider) }
+                                Task {
+                                    await coordinator.save(candidate: candidate, for: provider)
+                                    guard coordinator.status(for: provider) == .saved else { return }
+                                    // Never keep a stored secret visible in the field.
+                                    candidateKeys[provider] = ""
+                                    onCredentialsChanged()
+                                }
                             } label: {
                                 if coordinator.isSaving(provider) {
                                     ProgressView().controlSize(.small)

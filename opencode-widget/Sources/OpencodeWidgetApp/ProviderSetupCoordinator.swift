@@ -100,6 +100,21 @@ final class ProviderSetupCoordinator {
         setupStatuses[provider] ?? .idle
     }
 
+    /// Reflects credentials that already exist in the Keychain so Settings does
+    /// not claim "Not configured" for a provider the app is already using.
+    func loadStoredStatuses() async {
+        for provider in [ProviderID.deepseek, .minimax] {
+            // A save or removal already in flight owns the status for this row.
+            guard setupStatuses[provider] != .validating else { continue }
+            switch await credentialStore.read(for: provider) {
+            case .value:
+                setupStatuses[provider] = .saved
+            case .notFound, .failure:
+                setupStatuses[provider] = .idle
+            }
+        }
+    }
+
     func statusText(for provider: ProviderID) -> String {
         switch status(for: provider) {
         case .idle:

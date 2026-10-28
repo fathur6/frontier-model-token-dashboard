@@ -4,15 +4,21 @@
 <dict>
     <key>Label</key>
     <string>com.opencode.widget.agent</string>
+    <!-- `open -a` activates the running app instead of launching a second copy.
+         A menu bar app never exits by itself, so the previous
+         `StartInterval` + direct-binary launch added another instance every
+         900s. The app already refreshes its own data on a 900s timer. -->
     <key>ProgramArguments</key>
     <array>
-        <string>/Applications/OpencodeWidgetApp.app/Contents/MacOS/OpencodeWidgetApp</string>
+        <string>/usr/bin/open</string>
+        <string>-a</string>
+        <string>/Applications/OpencodeWidgetApp.app</string>
     </array>
     <key>RunAtLoad</key>
     <true/>
     <key>KeepAlive</key>
     <false/>
-    <key>StartInterval</key>
-    <integer>900</integer>
+    <key>LimitLoadToSessionType</key>
+    <string>Aqua</string>
 </dict>
 </plist>

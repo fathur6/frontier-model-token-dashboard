@@ -47,7 +47,10 @@ struct OpencodeWidgetApp: App {
 
     var body: some Scene {
         Settings {
-            ProviderSettingsView(preferences: ProviderPresentationContext.preferences)
+            ProviderSettingsView(
+                preferences: ProviderPresentationContext.preferences,
+                onCredentialsChanged: { appDelegate.requestRefresh() }
+            )
         }
     }
 }
@@ -58,15 +61,39 @@ private enum ProviderPresentationContext {
 }
 
 @MainActor
-class AppDelegate: NSObject, NSApplicationDelegate {
+class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem!
     var refreshTimer: Timer?
+    private var menuHostingView: NSHostingView<MenuContent>?
+    private var defaultsObserver: NSObjectProtocol?
+    private var isPrimaryInstance = true
+
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        guard SingleInstanceGuard.isDuplicate() else { return }
+        isPrimaryInstance = false
+        NSApp.terminate(nil)
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // A duplicate launch must not touch the menu bar or the shared cache.
+        guard isPrimaryInstance else { return }
+
         NSApp.setActivationPolicy(.accessory)
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         updateStatusIcon()
         buildMenu()
+
+        // Card visibility is stored in UserDefaults, so react to any change made
+        // from the Settings window without waiting for the next data refresh.
+        defaultsObserver = NotificationCenter.default.addObserver(
+            forName: UserDefaults.didChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.updateStatusIcon()
+            }
+        }
 
         refreshData()
         refreshTimer = Timer.scheduledTimer(withTimeInterval: 900, repeats: true) { [weak self] _ in
@@ -82,21 +109,36 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func updateStatusIcon() {
-        let state = MenuBarState.shared
+        // Called from a defaults observer as well, so tolerate early calls.
+        guard statusItem != nil else { return }
 
-        guard let dsIcon = loadIcon("deepseek"),
-              let mmIcon = loadIcon("minimax") else {
-            statusItem.button?.attributedTitle = NSAttributedString(string: "#")
+        let state = MenuBarState.shared
+        let visibleCards = ProviderCardLayout.visibleCards(preferences: ProviderPresentationContext.preferences)
+
+        var icons: [NSImage] = []
+        if visibleCards.contains(.deepseek), let icon = loadIcon("deepseek") { icons.append(icon) }
+        if visibleCards.contains(.minimax), let icon = loadIcon("minimax") { icons.append(icon) }
+
+        guard !icons.isEmpty else {
+            // Every balance card is hidden but the menu must stay reachable.
+            let fallback = NSImage(
+                systemSymbolName: "chart.line.uptrend.xyaxis",
+                accessibilityDescription: "Frontier Model Token Dashboard"
+            )
+            fallback?.isTemplate = true
+            statusItem.button?.image = fallback
+            statusItem.button?.imagePosition = .imageOnly
             return
         }
 
         let size: CGFloat = 14
         let gap: CGFloat = 2
-        let totalWidth = size * 2 + gap
+        let totalWidth = size * CGFloat(icons.count) + gap * CGFloat(icons.count - 1)
         let img = NSImage(size: NSSize(width: totalWidth, height: size))
         img.lockFocus()
-        dsIcon.draw(in: NSRect(x: 0, y: 0, width: size, height: size))
-        mmIcon.draw(in: NSRect(x: size + gap, y: 0, width: size, height: size))
+        for (index, icon) in icons.enumerated() {
+            icon.draw(in: NSRect(x: (size + gap) * CGFloat(index), y: 0, width: size, height: size))
+        }
         img.unlockFocus()
         img.isTemplate = state.deepseekBalance != nil || state.minimaxBalance != nil
 
@@ -106,18 +148,36 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func buildMenu() {
         let menu = NSMenu()
+        menu.delegate = self
         let item = NSMenuItem()
         let host = NSHostingView(rootView: MenuContent(preferences: ProviderPresentationContext.preferences))
 
         host.frame.size = host.fittingSize
         host.autoresizingMask = [.width, .height]
         item.view = host
+        menuHostingView = host
 
         menu.addItem(item)
         statusItem.menu = menu
         statusItem.button?.sendAction(on: .leftMouseDown)
         statusItem.button?.target = nil
         statusItem.button?.action = nil
+    }
+
+    /// The hosting view is created once at launch, so its frame has to be
+    /// re-fitted to the current content before every display. Otherwise the menu
+    /// keeps its launch-time size and clips new data or leaves blank space once a
+    /// card is hidden in Settings.
+    func menuWillOpen(_ menu: NSMenu) {
+        guard let host = menuHostingView else { return }
+        host.layoutSubtreeIfNeeded()
+        host.frame.size = host.fittingSize
+    }
+
+    /// Invoked after a provider credential is saved or removed so the menu shows
+    /// the new state immediately instead of waiting for the 900s refresh timer.
+    func requestRefresh() {
+        refreshData()
     }
 
     private func refreshData() {
