@@ -112,9 +112,10 @@ None yet.
 | 260816-v97 | Add and deploy 168-hour OpenAI/DeepSeek usage chart | 2026-08-16 | Complete |
 | 260912-ns1 | DAF-23 add OpenAI 5-hour quota bar, preserve ledger, ship v1.3.0 | 2026-09-12 | Complete |
 | 260918-rkx | Release Phase 5 Settings and provider credentials as v1.5.0/build 6 | 2026-09-18 | Complete |
+| 261028-uuc | Fix provider settings not applying (duplicate instances, menu re-fit, refresh) | 2026-10-28 | Complete |
 
 ## Session Continuity
 
-Last session: 2026-09-18T13:06:27.312Z
-Stopped at: Completed quick task 260918-rkx v1.5.0 release and deployment
+Last session: 2026-10-28T14:30:00.000Z
+Stopped at: Completed quick task 261028-uuc provider settings fix; app needs a new build installed
 Resume file: None
