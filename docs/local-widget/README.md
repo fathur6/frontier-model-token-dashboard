@@ -368,11 +368,13 @@ It writes, atomically with mode `0600`:
 |---|---|
 | Mac reachable on the LAN | `LIVE` (LAN wins) |
 | LAN unreachable, snapshot fresh | `ICLOUD` |
-| LAN unreachable, snapshot older than `staleAfterSeconds` | `STALE CLOUD` |
+| LAN unreachable, snapshot or dashboard data older than 2 hours | `STALE CLOUD` |
 | No LAN, no snapshot | `OFFLINE` with local cached readings, or `NO DATA` |
 
 The widget calls `downloadFileFromiCloud()` before reading, then recomputes
-staleness from the dashboard's `refreshedAt` timestamp.
+staleness from the dashboard's `refreshedAt` and the snapshot's `generatedAt`.
+The bridge allows two hours so one missed hourly export is not alarming; LAN
+readings keep the stricter 30-minute threshold.
 
 ### macOS privacy limitation
 
@@ -468,7 +470,7 @@ modified by this feature.
   a guarantee. Opening the app or tapping the widget refreshes sooner.
 - **iCloud bridge**: the Mac must run `serve` to publish a new hourly snapshot.
   When the Mac is off, the phone keeps the last synced snapshot; its age is shown
-  and it becomes `STALE CLOUD` after `staleAfterSeconds`.
+  and it becomes `STALE CLOUD` after two hours (one missed hourly export).
 
 ## 18. API reference
 

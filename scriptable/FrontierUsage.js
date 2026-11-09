@@ -20,6 +20,8 @@ const ICLOUD_FILE = "FrontierUsage-usage.json";
 const REQUEST_TIMEOUT_SECONDS = 8;
 const MAX_RESPONSE_BYTES = 65536;
 const DEFAULT_STALE_AFTER_SECONDS = 1800;
+// The snapshot is exported hourly; allow two hours before the bridge is stale.
+const ICLOUD_MAX_AGE_SECONDS = 7200;
 const REFRESH_MINUTES = 15;
 
 const COLOR_BACKGROUND = "#000000";
@@ -463,7 +465,12 @@ function buildView(state, now) {
       0,
       Math.floor((now.getTime() - parseISO(data.refreshedAt).getTime()) / 1000)
     );
-    if (age > data.staleAfterSeconds) {
+    const exported = parseISO(data.generatedAt) || parseISO(data.refreshedAt);
+    const exportAge = Math.max(
+      0,
+      Math.floor((now.getTime() - exported.getTime()) / 1000)
+    );
+    if (exportAge > ICLOUD_MAX_AGE_SECONDS || age > ICLOUD_MAX_AGE_SECONDS) {
       mode = "cloud-stale";
       status = "STALE CLOUD";
       detail = "Hourly iCloud snapshot is old";
@@ -511,7 +518,9 @@ function buildView(state, now) {
       0,
       Math.floor((now.getTime() - parseISO(data.refreshedAt).getTime()) / 1000)
     );
-    stale = cacheAgeSeconds > data.staleAfterSeconds;
+    const staleThreshold =
+      state.kind === "icloud" ? ICLOUD_MAX_AGE_SECONDS : data.staleAfterSeconds;
+    stale = cacheAgeSeconds > staleThreshold;
   }
 
   return {

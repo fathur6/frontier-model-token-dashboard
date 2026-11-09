@@ -478,6 +478,17 @@ test("iCloud snapshot renders without any LAN pairing", async () => {
   assert.ok(hasText(instance, "iCloud"));
 });
 
+test("hourly export lag up to two hours is still fresh", async () => {
+  const environment = mock.install({ runsInWidget: true });
+  const lagging = payload();
+  lagging.generatedAt = new Date(Date.now() - 90 * 60 * 1000).toISOString();
+  lagging.cache.refreshedAt = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+  writeICloudSnapshot(environment, lagging);
+  const instance = await runWidget(environment);
+  assert.ok(hasText(instance, "ICLOUD"));
+  assert.ok(!hasText(instance, "STALE CLOUD"));
+});
+
 test("stale iCloud snapshot is labelled as stale, not live", async () => {
   const environment = mock.install({ runsInWidget: true });
   const old = payload();
