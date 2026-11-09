@@ -470,6 +470,7 @@ Errors: `{"error":{"code":"unauthorized|forbidden|not_found|bad_request|method_n
 ```bash
 cd companion
 /usr/bin/python3 -m unittest discover -s tests -t . -v     # API, config, TLS
+./tests/smoke_https.sh                                     # curl end-to-end, temp cert
 
 cd ..
 node tests/scriptable/widget.test.js                       # widget logic

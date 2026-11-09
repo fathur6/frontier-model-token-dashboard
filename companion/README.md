@@ -9,6 +9,7 @@ cd companion
 /usr/bin/python3 -m frontier_usage_api check
 /usr/bin/python3 -m frontier_usage_api serve
 /usr/bin/python3 -m unittest discover -s tests -t .
+./tests/smoke_https.sh                 # curl end-to-end with a throwaway cert
 ```
 
 Full installation, pairing, security model and troubleshooting:
