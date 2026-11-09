@@ -31,6 +31,8 @@ update mechanism were not modified.
 
 - First-run pairing in Scriptable; token in the iOS Keychain; endpoint in the
   Keychain (widget parameter ignored so no credentials can live there).
+- Compatible with the current Scriptable Alert API (`addAction`,
+  `addCancelAction`, `addDestructiveAction`) and older `addActionButton` builds.
 - HTTPS-only endpoint validation, no `allowInsecureRequest`, 8 s timeout,
   post-request redirect refusal, strict payload validation.
 - Sanitised local cache keyed by endpoint; pairing changes clear it; cached
@@ -58,7 +60,8 @@ update mechanism were not modified.
   prompt-vs-dollar, OpenAI window mapping, token-window boundaries/partial
   coverage, staleness, allowlist markers, file permissions, secure defaults,
   real TLS via a throwaway certificate, and unauthenticated TLS rejection.
-- `node tests/scriptable/widget.test.js`: **25/25**. Covers first-run/no-data,
+- `node tests/scriptable/widget.test.js`: **27/27** (includes the renamed
+  Alert API with the legacy methods removed). Covers first-run/no-data,
   success, offline cache, stale, malformed, missing providers, auth failure,
   pairing change/cache clear, HTTPS enforcement, redirect refusal, parameter
   injection, S/M/L layouts, keychain/alert hygiene and MYT formatting.
@@ -72,6 +75,13 @@ update mechanism were not modified.
   unauthenticated `401`, unknown path `404`, `POST` `405`.
 - LaunchAgent renderer validated with `plutil -lint` from the repo path that
   contains spaces and parentheses; not loaded.
+
+## Live device verification
+
+- Paired on the iPhone and confirmed a real `200` from the companion at
+  `https://192.168.1.134:8787/v1/usage` (2026-11-10 00:00 MYT).
+- The Mac's DHCP lease changed from `.135` to `.134` during setup; the
+  certificate was reissued from the same mkcert CA and the endpoint updated.
 
 ## Limitations / manual iPhone checks
 
