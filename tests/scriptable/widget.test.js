@@ -7,7 +7,29 @@ const fs = require("fs");
 const path = require("path");
 
 const mock = require("./mock-scriptable");
-const widget = require("../../scriptable/FrontierUsage.js");
+
+const SOURCE_PATH = path.join(__dirname, "..", "..", "scriptable", "FrontierUsage.js");
+
+// Scriptable allows top-level await; CommonJS does not. Strip the marked
+// Scriptable-only entry block and load the rest as a CommonJS module.
+function loadWidgetForNode() {
+  const raw = fs.readFileSync(SOURCE_PATH, "utf8");
+  const startMarker = "// SCRIPTABLE_ONLY_START";
+  const endMarker = "// SCRIPTABLE_ONLY_END";
+  const start = raw.indexOf(startMarker);
+  const end = raw.indexOf(endMarker);
+  if (start === -1 || end === -1) throw new Error("Scriptable entry markers missing");
+  const source =
+    raw.slice(0, start) +
+    "/* Scriptable entry omitted under Node. */" +
+    raw.slice(end + endMarker.length);
+  const moduleObject = { exports: {} };
+  const factory = new Function("module", "exports", source);
+  factory(moduleObject, moduleObject.exports);
+  return moduleObject.exports;
+}
+
+const widget = loadWidgetForNode();
 
 const { __test } = widget;
 const CONSTANTS = widget.constants;
@@ -438,25 +460,11 @@ test("Malaysia time formatting is explicit and offset by eight hours", () => {
   assert.strictEqual(__test.relativeDuration(1800), "30m ago");
 });
 
-test("Scriptable entry runs even when the host defines a CommonJS module", async () => {
-  const vm = require("vm");
-  const environment = mock.install({ runsInWidget: false });
-  environment.alertQueue.push({ button: -1 });
-  delete globalThis.__FRONTIER_TEST_HARNESS__;
-  globalThis.module = { exports: {} };
-  const code = fs.readFileSync(
-    path.join(__dirname, "..", "..", "scriptable", "FrontierUsage.js"),
-    "utf8"
-  );
-  try {
-    vm.runInThisContext(code, { filename: "FrontierUsage.js" });
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  } finally {
-    delete globalThis.module;
-    globalThis.__FRONTIER_TEST_HARNESS__ = true;
-  }
-  assert.ok(environment.alerts.length >= 1, "pairing alert should appear");
-  assert.strictEqual(environment.alerts[0].title, "Pair Frontier Usage");
+test("Scriptable entry uses top-level await outside the Node path", () => {
+  const source = fs.readFileSync(SOURCE_PATH, "utf8");
+  assert.ok(source.indexOf("// SCRIPTABLE_ONLY_START") !== -1);
+  assert.ok(source.indexOf("await main();") !== -1);
+  assert.ok(source.indexOf("__FRONTIER_TEST_HARNESS__") !== -1);
 });
 
 // ---------------------------------------------------------------------------

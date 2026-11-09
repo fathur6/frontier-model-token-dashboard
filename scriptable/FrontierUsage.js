@@ -883,9 +883,12 @@ if (IS_TEST_HARNESS) {
     },
   };
 } else {
-  // Scriptable is the default runtime, even if the host defines a CommonJS
-  // `module` object. Node tests opt in through __FRONTIER_TEST_HARNESS__.
-  main().catch(async (error) => {
+  // SCRIPTABLE_ONLY_START
+  // Scriptable supports top-level await, and awaiting main() keeps the
+  // runtime alive until the pairing alert has actually been presented.
+  try {
+    await main();
+  } catch (error) {
     const message = String((error && (error.message || error)) || "unknown error");
     if (config.runsInWidget) {
       const widget = new ListWidget();
@@ -908,5 +911,6 @@ if (IS_TEST_HARNESS) {
       }
     }
     Script.complete();
-  });
+  }
+  // SCRIPTABLE_ONLY_END
 }
