@@ -170,6 +170,8 @@ assert payload["providers"]["openai"]["fiveHour"]["remainingPercent"] == 88.0
 assert payload["providers"]["openai"]["weekly"]["remainingPercent"] == 42.5
 assert payload["providers"]["deepseek"]["balanceUsd"] == 1.5
 assert payload["recentInputTokens"]["openai"]["bucketsPresent"] == 24
+assert payload["cache"]["stale"] is False
+assert payload["cache"]["ageSeconds"] <= 900
 assert "apiKey" not in json.dumps(payload)
 '; then
   printf 'PASS  %-32s schema and mapping\n' "response body"

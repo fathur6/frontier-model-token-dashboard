@@ -106,7 +106,7 @@ class UsageApplication:
         config: Config,
         *,
         allow_loopback_clients: bool = True,
-        clock=datetime.now,
+        clock=lambda: datetime.now(timezone.utc),
     ) -> None:
         self.config = config
         self.clock = clock
@@ -117,7 +117,9 @@ class UsageApplication:
     def _now(self) -> datetime:
         current = self.clock()
         if current.tzinfo is None:
-            return current.replace(tzinfo=timezone.utc)
+            # A naive clock is local time (the default before this guard);
+            # converting avoids marking fresh data stale by the UTC offset.
+            return current.astimezone(timezone.utc)
         return current.astimezone(timezone.utc)
 
     def respond(

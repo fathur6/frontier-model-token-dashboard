@@ -7,7 +7,7 @@ import json
 import os
 import threading
 import unittest
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 from frontier_usage_api.config import Config
 from frontier_usage_api.server import ClientPolicy, UsageApplication, UsageHTTPServer
@@ -272,6 +272,55 @@ class ClientPolicyTests(unittest.TestCase):
     def test_unpinned_private_address_is_rejected(self) -> None:
         policy = ClientPolicy(["192.168.1.50"])
         self.assertFalse(policy.allows("192.168.1.99"))
+
+
+class DefaultClockTests(unittest.TestCase):
+    """Regression: a naive local clock must not shift freshness by the UTC offset."""
+
+    def test_default_clock_is_real_utc(self) -> None:
+        directory = temporary_directory()
+        application = UsageApplication(
+            make_config(directory, token_sha256=hash_token(TOKEN))
+        )
+        now = application._now()
+        self.assertIsNotNone(now.tzinfo)
+        self.assertLess(
+            abs((now - datetime.now(timezone.utc)).total_seconds()), 30
+        )
+
+    def test_fresh_cache_is_not_stale_when_the_server_uses_local_time(self) -> None:
+        directory = temporary_directory()
+        cache_path = os.path.join(directory, "widget-data.json")
+        refreshed = datetime.now(timezone.utc) - timedelta(minutes=5)
+        write_cache(cache_path, sample_cache(refreshed_at=refreshed))
+        config = make_config(
+            directory,
+            cache_path=cache_path,
+            token_sha256=hash_token(TOKEN),
+        )
+        application = UsageApplication(config)
+        server = UsageHTTPServer(("127.0.0.1", 0), application)
+        port = server.server_address[1]
+        thread = threading.Thread(
+            target=server.serve_forever, kwargs={"poll_interval": 0.05}
+        )
+        thread.daemon = True
+        thread.start()
+        try:
+            connection = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            connection.request(
+                "GET", "/v1/usage", headers={"Authorization": "Bearer " + TOKEN}
+            )
+            response = connection.getresponse()
+            payload = json.loads(response.read())
+            connection.close()
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
+        self.assertEqual(response.status, 200)
+        self.assertLessEqual(payload["cache"]["ageSeconds"], 900)
+        self.assertFalse(payload["cache"]["stale"])
 
 
 if __name__ == "__main__":
