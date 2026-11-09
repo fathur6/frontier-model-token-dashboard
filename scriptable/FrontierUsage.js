@@ -640,6 +640,86 @@ function resetLine(label, window) {
   return label + " resets " + formatMYT(window.resetsAt);
 }
 
+function quotaBar(percent, resetsAt, width, cycleHours, height, nowMillis) {
+  const context = new DrawContext();
+  context.size = new Size(width, height);
+  context.opaque = false;
+  context.respectScreenScale = true;
+
+  const thickness = 4;
+  const y = (height - thickness) / 2;
+  context.setFillColor(new Color(COLOR_SEPARATOR, 1));
+  context.fillRect(new Rect(0, y, width, thickness));
+
+  if (percent !== null && percent !== undefined) {
+    const fraction = Math.max(0, Math.min(1, percent / 100));
+    context.setFillColor(new Color(COLOR_PRIMARY, 1));
+    context.fillRect(new Rect(0, y, Math.max(1, width * fraction), thickness));
+  }
+
+  const reset = parseISO(resetsAt);
+  if (reset) {
+    const now = typeof nowMillis === "number" ? nowMillis : Date.now();
+    const remainingHours = Math.max(0, (reset.getTime() - now) / 3600000);
+    const elapsed = Math.max(
+      0,
+      Math.min(1, (cycleHours - remainingHours) / cycleHours)
+    );
+    const markerX = Math.max(0, Math.min(width - 2, width * elapsed));
+    // Black outline keeps the marker visible over both the fill and the track.
+    context.setFillColor(new Color(COLOR_BACKGROUND, 1));
+    context.fillRect(new Rect(markerX - 1, 0, 4, height));
+    context.setFillColor(new Color(COLOR_PRIMARY, 1));
+    context.fillRect(new Rect(markerX, 1, 2, height - 2));
+  }
+
+  return context.getImage();
+}
+
+function addBarImage(container, image, width, height) {
+  const element = container.addImage(image);
+  if (element && typeof element === "object" && "imageSize" in element) {
+    element.imageSize = new Size(width, height);
+  }
+  return element;
+}
+
+function addQuotaBlock(
+  container,
+  label,
+  resetLabel,
+  window,
+  cycleHours,
+  width,
+  valueSize,
+  labelSize,
+  barHeight,
+  nowMillis
+) {
+  const row = container.addStack();
+  row.layoutHorizontally();
+  row.centerAlignContent();
+  addText(row, label, labelSize, COLOR_TERTIARY, "bold");
+  row.addSpacer();
+  addText(row, formatPercent(window.remainingPercent), valueSize, COLOR_PRIMARY, "mono");
+  container.addSpacer(2);
+  addBarImage(
+    container,
+    quotaBar(
+      window.remainingPercent,
+      window.resetsAt,
+      width,
+      cycleHours,
+      barHeight,
+      nowMillis
+    ),
+    width,
+    barHeight
+  );
+  container.addSpacer(2);
+  addText(container, resetLine(resetLabel, window), labelSize, COLOR_SECONDARY, "regular");
+}
+
 function addSmall(widget, view) {
   addHeader(widget, view);
   if (!view.data) {
@@ -682,18 +762,12 @@ function addMedium(widget, view) {
     widget,
     { label: "DEEPSEEK", value: values.deepseek },
     { label: "MINIMAX", value: values.minimax },
-    20
+    15
   );
-  widget.addSpacer(8);
-  addMetricRow(
-    widget,
-    { label: "OPENAI 5H", value: values.fiveHour },
-    { label: "OPENAI WEEKLY", value: values.weekly },
-    20
-  );
-  widget.addSpacer(6);
-  addText(widget, resetLine("5h", view.data.openai5h), 9, COLOR_SECONDARY, "regular");
-  addText(widget, resetLine("Weekly", view.data.openaiWeekly), 9, COLOR_SECONDARY, "regular");
+  widget.addSpacer(4);
+  addQuotaBlock(widget, "OPENAI 5H", "5h", view.data.openai5h, 5, 260, 12, 8, 8, view.now.getTime());
+  widget.addSpacer(2);
+  addQuotaBlock(widget, "OPENAI WEEKLY", "Weekly", view.data.openaiWeekly, 168, 260, 12, 8, 8, view.now.getTime());
   widget.addSpacer();
   addFooter(widget, view, false);
 }
@@ -714,18 +788,12 @@ function addLarge(widget, view) {
     widget,
     { label: "DEEPSEEK BALANCE", value: values.deepseek },
     { label: "MINIMAX CREDIT", value: values.minimax },
-    22
+    20
   );
   widget.addSpacer(6);
-  addMetricRow(
-    widget,
-    { label: "OPENAI 5H REMAINING", value: values.fiveHour },
-    { label: "OPENAI WEEKLY REMAINING", value: values.weekly },
-    22
-  );
+  addQuotaBlock(widget, "OPENAI 5H REMAINING", "5h", data.openai5h, 5, 300, 16, 9, 10, view.now.getTime());
   widget.addSpacer(4);
-  addText(widget, resetLine("5h", data.openai5h), 10, COLOR_SECONDARY, "regular");
-  addText(widget, resetLine("Weekly", data.openaiWeekly), 10, COLOR_SECONDARY, "regular");
+  addQuotaBlock(widget, "OPENAI WEEKLY REMAINING", "Weekly", data.openaiWeekly, 168, 300, 16, 9, 10, view.now.getTime());
   if (data.openai5h.resetPassed || data.openaiWeekly.resetPassed) {
     addText(widget, "A passed reset keeps the last reading until refresh.", 9, COLOR_TERTIARY, "regular");
   }
@@ -968,6 +1036,7 @@ if (IS_TEST_HARNESS) {
       forgetPairing: forgetPairing,
       endpointKey: endpointKey,
       formatMYT: formatMYT,
+      quotaBar: quotaBar,
       relativeDuration: relativeDuration,
       runInApp: runInApp,
     },

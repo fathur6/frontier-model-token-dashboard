@@ -49,7 +49,9 @@ class WidgetStack {
   }
 
   addImage(image) {
-    this.children.push({ kind: "image", image });
+    const element = { kind: "image", image, imageSize: null };
+    this.children.push(element);
+    return element;
   }
 
   layoutHorizontally() {
@@ -94,6 +96,41 @@ class ListWidget extends WidgetStack {
 
   async presentLarge() {
     this.presentedAs = "large";
+  }
+}
+
+class Rect {
+  constructor(x, y, width, height) {
+    this.x = x;
+    this.y = y;
+    this.width = width;
+    this.height = height;
+  }
+}
+
+class DrawContext {
+  constructor() {
+    this.size = new Size(0, 0);
+    this.opaque = true;
+    this.respectScreenScale = false;
+    this.rects = [];
+  }
+
+  setFillColor(color) {
+    this.fillColor = color;
+  }
+
+  fillRect(rect) {
+    this.rects.push({
+      x: rect.x,
+      y: rect.y,
+      width: rect.width,
+      height: rect.height,
+    });
+  }
+
+  getImage() {
+    return { size: this.size, __bar: true, __rects: this.rects };
   }
 }
 
@@ -334,6 +371,8 @@ function install(options) {
 
   global.ListWidget = ListWidget;
   global.Size = Size;
+  global.Rect = Rect;
+  global.DrawContext = DrawContext;
   global.Color = Color;
   global.Font = Font;
   global.Device = { isUsingDarkAppearance: () => true };

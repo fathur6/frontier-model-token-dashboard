@@ -467,6 +467,45 @@ function writeICloudSnapshot(environment, data) {
   );
 }
 
+test("quota bars fill remaining and place the elapsed marker", () => {
+  const width = 100;
+  const height = 8;
+  const now = Date.now();
+  const half = __test.quotaBar(
+    50,
+    new Date(now + 2.5 * 3600 * 1000).toISOString(),
+    width,
+    5,
+    height,
+    now
+  );
+  const fill = half.__rects[1];
+  assert.ok(Math.abs(fill.width - 50) <= 1, "fill width: " + fill.width);
+  const outline = half.__rects.find((rect) => rect.height === height);
+  assert.ok(Math.abs(outline.x - 49) <= 1, "marker x: " + outline.x);
+
+  const nearlyFull = __test.quotaBar(
+    97,
+    new Date(now + 4.25 * 3600 * 1000).toISOString(),
+    width,
+    5,
+    height,
+    now
+  );
+  const marker = nearlyFull.__rects.find((rect) => rect.height === height);
+  assert.ok(Math.abs(marker.x - 14) <= 1, "elapsed marker x: " + marker.x);
+});
+
+test("medium widget draws two quota bars", async () => {
+  const environment = mock.install({ runsInWidget: true });
+  pair(environment);
+  mock.queueResponse(environment, mock.jsonResponse(payload()));
+  const instance = await runWidget(environment, "medium");
+  const images = instance.children.filter((child) => child.kind === "image");
+  assert.ok(images.length >= 2, "expected two bar images, got " + images.length);
+  assert.strictEqual(images[0].imageSize.height, 8);
+});
+
 test("iCloud snapshot renders without any LAN pairing", async () => {
   const environment = mock.install({ runsInWidget: true });
   writeICloudSnapshot(environment, payload());

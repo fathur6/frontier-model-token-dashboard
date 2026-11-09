@@ -249,6 +249,11 @@ discarded.
 4. Leave the parameter empty. (The parameter is ignored on purpose; the endpoint
    comes from the Keychain.)
 
+The medium and large layouts draw the OpenAI **5h** and **weekly** bars with
+`DrawContext`: the filled portion is the remaining percentage, and the vertical
+marker is the elapsed fraction of that window (5 hours / 168 hours) computed
+from `resetsAt`. Small stays a compact text grid.
+
 The widget requests a refresh about every 15 minutes via
 `refreshAfterDate`, but **iOS decides** when widgets actually reload. Do not
 expect exact 15-minute updates.
