@@ -113,9 +113,10 @@ None yet.
 | 260912-ns1 | DAF-23 add OpenAI 5-hour quota bar, preserve ledger, ship v1.3.0 | 2026-09-12 | Complete |
 | 260918-rkx | Release Phase 5 Settings and provider credentials as v1.5.0/build 6 | 2026-09-18 | Complete |
 | 261028-uuc | Fix provider settings not applying (duplicate instances, menu re-fit, refresh) | 2026-10-28 | Complete |
+| 261109-luw | Local iPhone Home Screen widget: authenticated read-only Mac companion + Scriptable widget | 2026-11-09 | Complete |
 
 ## Session Continuity
 
-Last session: 2026-10-28T14:30:00.000Z
-Stopped at: Completed quick task 261028-uuc provider settings fix; app needs a new build installed
-Resume file: None
+Last session: 2026-11-09T12:00:00.000Z
+Stopped at: Completed quick task 261109-luw local iPhone usage widget (companion API + Scriptable widget + docs); no push, release, LaunchAgent load or system trust change.
+Resume file: .planning/quick/261109-luw-local-iphone-usage-widget/261109-luw-SUMMARY.md
