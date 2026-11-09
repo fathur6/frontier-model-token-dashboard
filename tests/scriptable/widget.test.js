@@ -460,6 +460,64 @@ test("Malaysia time formatting is explicit and offset by eight hours", () => {
   assert.strictEqual(__test.relativeDuration(1800), "30m ago");
 });
 
+function writeICloudSnapshot(environment, data) {
+  fs.writeFileSync(
+    path.join(environment.documents, "FrontierUsage-usage.json"),
+    typeof data === "string" ? data : JSON.stringify(data)
+  );
+}
+
+test("iCloud snapshot renders without any LAN pairing", async () => {
+  const environment = mock.install({ runsInWidget: true });
+  writeICloudSnapshot(environment, payload());
+  const instance = await runWidget(environment);
+  assert.strictEqual(environment.requests.length, 0);
+  assert.ok(hasText(instance, "ICLOUD"));
+  assert.ok(hasText(instance, "$1.23"));
+  assert.ok(hasText(instance, "88%"));
+  assert.ok(hasText(instance, "iCloud"));
+});
+
+test("stale iCloud snapshot is labelled as stale, not live", async () => {
+  const environment = mock.install({ runsInWidget: true });
+  const old = payload();
+  old.cache.refreshedAt = new Date(Date.now() - 3 * 3600 * 1000).toISOString();
+  writeICloudSnapshot(environment, old);
+  const instance = await runWidget(environment);
+  assert.ok(hasText(instance, "STALE CLOUD"));
+  assert.ok(!hasText(instance, "ICLOUD") || hasText(instance, "STALE CLOUD"));
+  assert.ok(hasText(instance, "3h ago"));
+});
+
+test("malformed iCloud snapshot leaves no data", async () => {
+  const environment = mock.install({ runsInWidget: true });
+  writeICloudSnapshot(environment, "{not json");
+  const instance = await runWidget(environment);
+  assert.ok(hasText(instance, "PAIR REQUIRED"));
+  assert.ok(hasText(instance, "NO READINGS"));
+});
+
+test("LAN failure falls back to the iCloud snapshot", async () => {
+  const environment = mock.install({ runsInWidget: true });
+  pair(environment);
+  writeICloudSnapshot(environment, payload());
+  mock.queueResponse(environment, { networkError: true });
+  const instance = await runWidget(environment);
+  assert.ok(hasText(instance, "ICLOUD"));
+  assert.ok(hasText(instance, "$4.56"));
+  assert.ok(!hasText(instance, "OFFLINE"));
+});
+
+test("in-app menu works from iCloud without a pairing prompt", async () => {
+  const environment = mock.install({ runsInWidget: false });
+  writeICloudSnapshot(environment, payload());
+  environment.alertQueue.push({ button: 4 });
+  await __test.main();
+  assert.strictEqual(environment.alerts.length, 1);
+  assert.strictEqual(environment.alerts[0].title, "Frontier Usage");
+  assert.ok(environment.alerts[0].message.indexOf("ICLOUD") !== -1);
+});
+
 test("Scriptable entry uses top-level await outside the Node path", () => {
   const source = fs.readFileSync(SOURCE_PATH, "utf8");
   assert.ok(source.indexOf("// SCRIPTABLE_ONLY_START") !== -1);

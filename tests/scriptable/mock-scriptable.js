@@ -163,6 +163,18 @@ class LocalFileManager {
   remove(target) {
     fs.rmSync(target, { force: true });
   }
+
+  async downloadFileFromiCloud() {
+    return true;
+  }
+
+  isFileDownloaded() {
+    return true;
+  }
+
+  isFileStoredIniCloud() {
+    return true;
+  }
 }
 
 class Alert {

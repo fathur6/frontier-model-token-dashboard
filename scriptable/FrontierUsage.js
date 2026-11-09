@@ -16,6 +16,7 @@ const CACHE_VERSION = 1;
 const KEY_ENDPOINT = "frontier-usage.endpoint";
 const KEY_TOKEN = "frontier-usage.token";
 const CACHE_FILE = "frontier-usage-cache.json";
+const ICLOUD_FILE = "FrontierUsage-usage.json";
 const REQUEST_TIMEOUT_SECONDS = 8;
 const MAX_RESPONSE_BYTES = 65536;
 const DEFAULT_STALE_AFTER_SECONDS = 1800;
@@ -384,21 +385,60 @@ async function fetchUsage(endpoint, token) {
 // State resolution, including honest offline/stale handling
 // ---------------------------------------------------------------------------
 
+function icloudFilePath() {
+  const manager = FileManager.iCloud();
+  return manager.joinPath(manager.documentsDirectory(), ICLOUD_FILE);
+}
+
+async function loadICloudSnapshot() {
+  try {
+    const manager = FileManager.iCloud();
+    const path = icloudFilePath();
+    if (typeof manager.downloadFileFromiCloud === "function") {
+      try {
+        await manager.downloadFileFromiCloud(path);
+      } catch (error) {
+        // Offline or already local; use whatever is on disk.
+      }
+    }
+    if (!manager.fileExists(path)) return null;
+    const text = manager.readString(path);
+    if (!text || text.length > MAX_RESPONSE_BYTES) return null;
+    return normalizePayload(JSON.parse(text));
+  } catch (error) {
+    return null;
+  }
+}
+
 async function resolveState() {
   const pairing = loadPairing();
-  if (!pairing) return { kind: "unpaired", data: null };
-  const cached = loadCache(pairing.endpoint);
-  try {
-    const data = await fetchUsage(pairing.endpoint, pairing.token);
-    saveCache(pairing.endpoint, data);
-    return { kind: "live", data: data };
-  } catch (error) {
-    return {
-      kind: (error && error.code) || "network",
-      data: cached,
-      endpoint: pairing.endpoint,
-    };
+  const cached = pairing ? loadCache(pairing.endpoint) : null;
+
+  if (pairing) {
+    try {
+      const data = await fetchUsage(pairing.endpoint, pairing.token);
+      saveCache(pairing.endpoint, data);
+      return { kind: "live", data: data };
+    } catch (error) {
+      const cloud = await loadICloudSnapshot();
+      if (cloud) {
+        return {
+          kind: "icloud",
+          data: cloud,
+          lanError: (error && error.code) || "network",
+        };
+      }
+      return {
+        kind: (error && error.code) || "network",
+        data: cached,
+        endpoint: pairing.endpoint,
+      };
+    }
   }
+
+  const cloud = await loadICloudSnapshot();
+  if (cloud) return { kind: "icloud", data: cloud };
+  return { kind: "unpaired", data: null };
 }
 
 function buildView(state, now) {
@@ -417,6 +457,20 @@ function buildView(state, now) {
       mode = "live";
       status = "LIVE";
       detail = "Mac reachable";
+    }
+  } else if (state.kind === "icloud" && data) {
+    const age = Math.max(
+      0,
+      Math.floor((now.getTime() - parseISO(data.refreshedAt).getTime()) / 1000)
+    );
+    if (age > data.staleAfterSeconds) {
+      mode = "cloud-stale";
+      status = "STALE CLOUD";
+      detail = "Hourly iCloud snapshot is old";
+    } else {
+      mode = "icloud";
+      status = "ICLOUD";
+      detail = "Hourly iCloud snapshot";
     }
   } else if (state.kind === "network") {
     if (data) {
@@ -489,7 +543,9 @@ function addText(container, value, size, hex, weight) {
 
 function statusGlyph(mode) {
   if (mode === "live") return "\u25CF";
+  if (mode === "icloud") return "\u25CE";
   if (mode === "stale") return "\u25D0";
+  if (mode === "cloud-stale") return "\u25D0";
   if (mode === "offline") return "\u25CB";
   if (mode === "unpaired" || mode === "no-data") return "\u25CB";
   return "\u00D7";
@@ -547,9 +603,11 @@ function addFooter(container, view, includeDetail) {
     container.addSpacer(2);
   }
   const age = view.cacheAgeSeconds === null ? "unknown" : relativeDuration(view.cacheAgeSeconds);
+  const source =
+    view.mode === "icloud" || view.mode === "cloud-stale" ? " \u00b7 iCloud" : "";
   addText(
     container,
-    "Refreshed " + formatMYT(view.data.refreshedAt) + " MYT \u00b7 " + age,
+    "Refreshed " + formatMYT(view.data.refreshedAt) + " MYT \u00b7 " + age + source,
     9,
     COLOR_SECONDARY,
     "regular"
@@ -814,22 +872,25 @@ async function showPreview() {
 
 async function runInApp() {
   let pairing = loadPairing();
-  if (!pairing) {
+  let state = await resolveState();
+
+  if (!pairing && state.kind === "unpaired") {
     const paired = await promptSetup(null, false);
     if (!paired) {
       Script.complete();
       return;
     }
     pairing = loadPairing();
+    state = await resolveState();
   }
 
-  const view = buildView(await resolveState(), new Date());
+  const view = buildView(state, new Date());
   const alert = new Alert();
   alert.title = "Frontier Usage";
   alert.message = statusText(view);
   addAlertAction(alert, "Refresh & preview");
-  addAlertAction(alert, "Change endpoint");
-  addAlertAction(alert, "Replace token");
+  addAlertAction(alert, pairing ? "Change endpoint" : "Pair Mac endpoint");
+  addAlertAction(alert, pairing ? "Replace token" : "Pair with token");
   addAlertAction(alert, "Forget pairing & clear cache");
   addAlertCancelAction(alert, "Cancel");
   const choice = await alert.present();
@@ -837,14 +898,17 @@ async function runInApp() {
   if (choice === 0) {
     await showPreview();
   } else if (choice === 1) {
-    if (await promptSetup(pairing.endpoint, false)) await showPreview();
+    const endpoint = pairing ? pairing.endpoint : null;
+    if (await promptSetup(endpoint, false)) await showPreview();
   } else if (choice === 2) {
-    if (await promptSetup(pairing.endpoint, true)) await showPreview();
+    const endpoint = pairing ? pairing.endpoint : null;
+    if (await promptSetup(endpoint, pairing ? true : false)) await showPreview();
   } else if (choice === 3) {
     const confirm = new Alert();
     confirm.title = "Forget pairing?";
     confirm.message =
-      "This removes the endpoint, the widget token and cached readings from this iPhone. The Mac companion keeps running.";
+      "This removes the LAN endpoint, token and local cache from this iPhone. " +
+      "The hourly iCloud snapshot is not deleted.";
     addAlertDestructiveAction(confirm, "Forget");
     addAlertCancelAction(confirm, "Cancel");
     const confirmed = await confirm.present();

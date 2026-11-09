@@ -19,7 +19,8 @@ companion/frontier_usage_api   ── HTTPS + Bearer token ──▶  Scriptable
 - The companion never opens provider auth files or session databases.
 - The dashboard, quota ledger, reporting and update mechanism are untouched.
 - Fresh readings require the Mac to be awake and reachable. Otherwise the widget
-  shows its last cached readings with an explicit offline/stale state.
+  shows its last cached readings with an explicit offline/stale state. An opt-in
+  hourly iCloud snapshot (section 13b) also works away from home.
 
 > **Scope:** this is a private service for one Mac and one iPhone on the same
 > trusted Wi-Fi network. It is not a public server. Do not port-forward it, put
@@ -322,6 +323,80 @@ rm "$HOME/Library/LaunchAgents/com.fathur6.frontier-usage-api.plist"
 Logs go to `~/Library/Logs/frontier-usage-api.log` and contain only method,
 status and client address — never tokens or headers.
 
+## 13b. Hourly iCloud bridge (opt-in, works away from home)
+
+The LAN API is the freshest source, but it only works on the same network. For
+office/cellular use the companion can publish the **same sanitized projection**
+to Scriptable's iCloud Drive folder once an hour.
+
+```
+dashboard cache → companion (serve, hourly) → iCloud Drive
+   → Scriptable reads FrontierUsage-usage.json → widget shows ICLOUD
+```
+
+**Privacy boundary:** the snapshot contains only the allowlisted projection
+(balances, quota percentages, reset times, token summary). It never contains the
+widget token, provider keys, emails, local paths or raw cache. It is stored in
+your iCloud account, so anyone with access to that Apple ID can read those
+figures. Delete the file to remove it.
+
+### Enable / verify
+
+The exporter runs inside `serve` at startup and then hourly (`--export-every`,
+default 3600 seconds):
+
+```bash
+cd "$REPO/companion"
+/usr/bin/python3 -m frontier_usage_api serve --config ~/.config/frontier-usage-api/config.json
+```
+
+Manual one-off (useful for testing):
+
+```bash
+/usr/bin/python3 -m frontier_usage_api export-icloud
+```
+
+It writes, atomically with mode `0600`:
+
+```
+~/Library/Mobile Documents/iCloud~dk~simonbs~Scriptable/Documents/FrontierUsage-usage.json
+```
+
+### Widget behaviour with the bridge
+
+| Situation | Status |
+|---|---|
+| Mac reachable on the LAN | `LIVE` (LAN wins) |
+| LAN unreachable, snapshot fresh | `ICLOUD` |
+| LAN unreachable, snapshot older than `staleAfterSeconds` | `STALE CLOUD` |
+| No LAN, no snapshot | `OFFLINE` with local cached readings, or `NO DATA` |
+
+The widget calls `downloadFileFromiCloud()` before reading, then recomputes
+staleness from the dashboard's `refreshedAt` timestamp.
+
+### macOS privacy limitation
+
+A launchd job cannot write to iCloud Drive without Full Disk Access; macOS
+returns `Operation not permitted`. Because of that, the hourly export runs inside
+the `serve` process that **you** start, not as a separate LaunchAgent.
+
+- Start `serve` from Terminal (as above) and the bridge works.
+- If you start it with the LaunchAgent from section 13, LAN serving works but the
+  iCloud export may be blocked. To make it work at login, grant Full Disk Access
+  to `/usr/bin/python3` in System Settings → Privacy & Security, or start the
+  server from Terminal after login.
+- If the snapshot cannot be written, the widget simply shows the previous
+  snapshot age (eventually `STALE CLOUD`); nothing else breaks.
+
+### Remove the bridge
+
+```bash
+rm -f "$HOME/Library/Mobile Documents/iCloud~dk~simonbs~Scriptable/Documents/FrontierUsage-usage.json"
+```
+
+Then restart `serve` without `--export-every`, or with `--export-every 0`.
+The widget reverts to LAN + local cache only.
+
 ## 14. Rotate, stop, uninstall and remove pairing
 
 Rotate the token (widgets keep their cached readings until updated):
@@ -391,6 +466,9 @@ modified by this feature.
   age. It never pretends the providers are still being refreshed.
 - **iOS widget refresh**: controlled by iOS; `refreshAfterDate` is a request, not
   a guarantee. Opening the app or tapping the widget refreshes sooner.
+- **iCloud bridge**: the Mac must run `serve` to publish a new hourly snapshot.
+  When the Mac is off, the phone keeps the last synced snapshot; its age is shown
+  and it becomes `STALE CLOUD` after `staleAfterSeconds`.
 
 ## 18. API reference
 

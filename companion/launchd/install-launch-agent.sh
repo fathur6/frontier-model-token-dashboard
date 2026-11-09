@@ -21,21 +21,33 @@ mkdir -p "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
 /usr/bin/python3 - "$CONFIG_PATH" "$COMPANION_DIR" "$DEST" "$LOG_FILE" "$LABEL" <<'PY'
 import os
 import plistlib
+import shlex
+import shutil
 import sys
 
 config_path, companion_dir, destination, log_file, label = sys.argv[1:6]
 
+local_root = os.path.expanduser("~/Library/Application Support/FrontierUsage/companion")
+os.makedirs(local_root, exist_ok=True)
+target = os.path.join(local_root, "frontier_usage_api")
+if os.path.exists(target):
+    shutil.rmtree(target)
+shutil.copytree(os.path.join(companion_dir, "frontier_usage_api"), target)
+
+shell_command = (
+    "cd " + shlex.quote(local_root)
+    + " && PYTHONPATH=" + shlex.quote(local_root)
+    + " exec /usr/bin/python3 -m frontier_usage_api serve"
+    + " --config " + shlex.quote(config_path)
+)
+
 payload = {
     "Label": label,
     "ProgramArguments": [
-        "/usr/bin/python3",
-        "-m",
-        "frontier_usage_api",
-        "serve",
-        "--config",
-        config_path,
+        "/bin/sh",
+        "-c",
+        shell_command,
     ],
-    "WorkingDirectory": companion_dir,
     "RunAtLoad": True,
     "KeepAlive": {"SuccessfulExit": False},
     "ProcessType": "Background",

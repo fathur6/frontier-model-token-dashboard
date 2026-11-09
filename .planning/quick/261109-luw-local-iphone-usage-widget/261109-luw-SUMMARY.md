@@ -41,6 +41,16 @@ update mechanism were not modified.
 - Small/medium/large monochrome layouts; MYT timestamps; reset and 24h token
   details on large; in-app reconfigure/forget menu.
 
+### Hourly iCloud bridge (opt-in)
+
+- `export-icloud` projects the same allowlisted payload into
+  `iCloud Drive/Scriptable/FrontierUsage-usage.json` atomically, mode 0600.
+- `serve` writes it at startup and hourly (`--export-every`, default 3600).
+- The widget prefers LAN, falls back to the iCloud snapshot, and labels it
+  `ICLOUD` / `STALE CLOUD`; works with no pairing at all.
+- macOS blocks launchd jobs from writing iCloud Drive without Full Disk Access,
+  so the export lives in the user-started `serve` process. Documented.
+
 ### Docs and assets
 
 - `docs/local-widget/README.md` covers prerequisites, cache check, install,
@@ -54,13 +64,13 @@ update mechanism were not modified.
 ## Verification evidence
 
 - `cd companion && /usr/bin/python3 -m unittest discover -s tests -t .`:
-  **88 tests, 0 failures**. Covers authenticated HTTPS, missing/wrong/duplicate
+  **95 tests, 0 failures**. Covers authenticated HTTPS, missing/wrong/duplicate
   auth, methods, paths, query strings, traversal, client allowlist, missing/
   malformed/oversized/future cache, invalid and null provider values, MiniMax
   prompt-vs-dollar, OpenAI window mapping, token-window boundaries/partial
   coverage, staleness, allowlist markers, file permissions, secure defaults,
   real TLS via a throwaway certificate, and unauthenticated TLS rejection.
-- `node tests/scriptable/widget.test.js`: **27/27** (includes the renamed
+- `node tests/scriptable/widget.test.js`: **32/32** (includes the renamed
   Alert API with the legacy methods removed). Covers first-run/no-data,
   success, offline cache, stale, malformed, missing providers, auth failure,
   pairing change/cache clear, HTTPS enforcement, redirect refusal, parameter
@@ -80,6 +90,7 @@ update mechanism were not modified.
 
 - Paired on the iPhone and confirmed a real `200` from the companion at
   `https://192.168.1.134:8787/v1/usage` (2026-11-10 00:00 MYT).
+- iCloud snapshot written at 00:32 MYT and read back with no token or paths.
 - The Mac's DHCP lease changed from `.135` to `.134` during setup; the
   certificate was reissued from the same mkcert CA and the endpoint updated.
 

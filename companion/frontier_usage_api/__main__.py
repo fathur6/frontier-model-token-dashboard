@@ -9,6 +9,7 @@ import os
 import signal
 import subprocess
 import sys
+import threading
 from typing import Any, Dict, List, Optional
 
 from . import __version__
@@ -21,7 +22,8 @@ from .config import (
     write_private_json,
     _expand,
 )
-from .projection import cache_summary
+from .icloud import default_snapshot_path, export_snapshot
+from .projection import CacheInvalid, CacheUnavailable, cache_summary
 from .server import create_server
 from .token import generate_token, hash_token
 
@@ -132,6 +134,55 @@ def command_check(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_export_icloud(args: argparse.Namespace) -> int:
+    config = load_config(args.config)
+    destination = _expand(args.path) if args.path else default_snapshot_path()
+    try:
+        export_snapshot(
+            config.cache_path,
+            destination,
+            config.stale_after_seconds,
+            config.max_cache_bytes,
+        )
+    except CacheUnavailable:
+        print("cache unavailable; snapshot not updated", file=sys.stderr)
+        return 1
+    except CacheInvalid:
+        print("cache invalid; snapshot not updated", file=sys.stderr)
+        return 1
+    if not args.quiet:
+        print("wrote sanitized snapshot: %s" % destination)
+    return 0
+
+
+def _icloud_export_loop(config, interval_seconds: int, stop_event) -> None:
+    """Best-effort hourly iCloud export inside the companion process.
+
+    A launchd job cannot write to iCloud Drive without Full Disk Access, but the
+    process started by the user can. The loop never touches provider APIs.
+    """
+    while not stop_event.is_set():
+        try:
+            export_snapshot(
+                config.cache_path,
+                default_snapshot_path(),
+                config.stale_after_seconds,
+                config.max_cache_bytes,
+            )
+            LOGGER.info("iCloud snapshot updated")
+        except CacheUnavailable:
+            LOGGER.warning("iCloud snapshot skipped: cache unavailable")
+        except CacheInvalid:
+            LOGGER.warning("iCloud snapshot skipped: cache invalid")
+        except OSError as error:
+            LOGGER.warning(
+                "iCloud snapshot not writable: %s",
+                getattr(error, "strerror", None) or type(error).__name__,
+            )
+        if stop_event.wait(interval_seconds):
+            break
+
+
 def command_serve(args: argparse.Namespace) -> int:
     logging.basicConfig(
         level=logging.DEBUG if args.verbose else logging.INFO,
@@ -148,6 +199,15 @@ def command_serve(args: argparse.Namespace) -> int:
         "LAN enabled" if config.allow_lan else "loopback only",
     )
     LOGGER.info("serving one read-only endpoint: GET /v1/usage")
+    export_stop = threading.Event()
+    if args.export_every > 0:
+        threading.Thread(
+            target=_icloud_export_loop,
+            args=(config, args.export_every, export_stop),
+            daemon=True,
+            name="icloud-export",
+        ).start()
+        LOGGER.info("hourly iCloud snapshot enabled (%ds)", args.export_every)
 
     def _stop(signum: int, frame: Optional[Any]) -> None:  # noqa: ARG001
         LOGGER.info("shutting down")
@@ -187,11 +247,26 @@ def build_parser() -> argparse.ArgumentParser:
     serve = subparsers.add_parser("serve", help="run the API")
     serve.add_argument("--config", default=DEFAULT_CONFIG_PATH)
     serve.add_argument("--verbose", action="store_true")
+    serve.add_argument(
+        "--export-every",
+        type=int,
+        default=3600,
+        metavar="SECONDS",
+        help="write the sanitized iCloud snapshot at this interval (0 disables)",
+    )
     serve.set_defaults(handler=command_serve)
 
     check = subparsers.add_parser("check", help="validate configuration and cache state")
     check.add_argument("--config", default=DEFAULT_CONFIG_PATH)
     check.set_defaults(handler=command_check)
+
+    export_icloud = subparsers.add_parser(
+        "export-icloud", help="write the sanitized snapshot to Scriptable's iCloud folder"
+    )
+    export_icloud.add_argument("--config", default=DEFAULT_CONFIG_PATH)
+    export_icloud.add_argument("--path", default=None)
+    export_icloud.add_argument("--quiet", action="store_true")
+    export_icloud.set_defaults(handler=command_export_icloud)
 
     rotate = subparsers.add_parser("rotate-token", help="replace the widget token")
     rotate.add_argument("--config", default=DEFAULT_CONFIG_PATH)
