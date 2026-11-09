@@ -136,7 +136,7 @@ def command_check(args: argparse.Namespace) -> int:
 
 def command_export_icloud(args: argparse.Namespace) -> int:
     config = load_config(args.config)
-    destination = _expand(args.path) if args.path else default_snapshot_path()
+    destination = _expand(args.path) if args.path else config.icloud_snapshot_path
     try:
         export_snapshot(
             config.cache_path,
@@ -165,7 +165,7 @@ def _icloud_export_loop(config, interval_seconds: int, stop_event) -> None:
         try:
             export_snapshot(
                 config.cache_path,
-                default_snapshot_path(),
+                config.icloud_snapshot_path,
                 config.stale_after_seconds,
                 config.max_cache_bytes,
             )

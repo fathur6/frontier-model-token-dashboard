@@ -63,6 +63,20 @@ class DefaultConfigTests(unittest.TestCase):
         self.assertEqual(config.cache_path, os.path.abspath(os.path.expanduser(DEFAULT_CACHE_PATH)))
         self.assertEqual(config.stale_after_seconds, 1800)
 
+    def test_icloud_snapshot_path_defaults_and_accepts_an_override(self) -> None:
+        document = base_document()
+        document["tokenSha256"] = hash_token(generate_token())
+        default = validate_config(document)
+        self.assertTrue(
+            default.icloud_snapshot_path.endswith("FrontierUsage-usage.json")
+        )
+        document["icloudSnapshotPath"] = "~/custom-snapshot.json"
+        override = validate_config(document)
+        self.assertEqual(
+            override.icloud_snapshot_path,
+            os.path.abspath(os.path.expanduser("~/custom-snapshot.json")),
+        )
+
     def test_unspecified_bind_is_rejected(self) -> None:
         document = base_document(bind_address="0.0.0.0")
         document["tokenSha256"] = hash_token(generate_token())

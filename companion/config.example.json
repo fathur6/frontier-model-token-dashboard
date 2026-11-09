@@ -8,5 +8,6 @@
   "cachePath": "~/Library/Application Support/OpencodeWidgetApp/widget-data.json",
   "staleAfterSeconds": 1800,
   "maxCacheBytes": 8388608,
-  "tls": null
+  "tls": null,
+  "icloudSnapshotPath": "~/Library/Mobile Documents/iCloud~dk~simonbs~Scriptable/Documents/FrontierUsage-usage.json"
 }

@@ -361,6 +361,10 @@ Manual one-off (useful for testing):
 /usr/bin/python3 -m frontier_usage_api export-icloud
 ```
 
+The destination can be overridden with `icloudSnapshotPath` in the config, and
+`--export-every 0` disables the hourly loop. Test harnesses should always set a
+temporary destination so synthetic caches never reach the real snapshot.
+
 It writes, atomically with mode `0600`:
 
 ```

@@ -93,6 +93,7 @@ config = {
     "cachePath": os.path.join(tmp, "cache.json"),
     "staleAfterSeconds": 1800,
     "maxCacheBytes": 8388608,
+    "icloudSnapshotPath": os.path.join(tmp, "snapshot.json"),
     "tls": {
         "certFile": os.path.join(tmp, "cert.pem"),
         "keyFile": os.path.join(tmp, "key.pem"),
@@ -104,7 +105,7 @@ with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
     json.dump(config, handle)
 PY
 
-/usr/bin/python3 -m frontier_usage_api serve --config "$TMP/config.json" \
+/usr/bin/python3 -m frontier_usage_api serve --config "$TMP/config.json" --export-every 0 \
   >"$TMP/serve.log" 2>&1 &
 SERVER_PID=$!
 

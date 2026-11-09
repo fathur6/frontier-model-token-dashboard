@@ -14,6 +14,7 @@ import stat
 from dataclasses import dataclass, field
 from typing import Any, Dict, Optional, Tuple
 
+from .icloud import DEFAULT_ICLOUD_DIR, DEFAULT_ICLOUD_FILE
 from .token import is_sha256_hex
 
 DEFAULT_CONFIG_PATH = "~/.config/frontier-usage-api/config.json"
@@ -32,6 +33,7 @@ CONFIG_KEYS = {
     "cachePath",
     "staleAfterSeconds",
     "maxCacheBytes",
+    "icloudSnapshotPath",
     "tls",
 }
 TLS_KEYS = {"certFile", "keyFile"}
@@ -57,6 +59,7 @@ class Config:
     cache_path: str
     stale_after_seconds: int
     max_cache_bytes: int
+    icloud_snapshot_path: str = ""
     tls: Optional[TlsConfig] = None
     source_path: Optional[str] = field(default=None, compare=False)
 
@@ -121,6 +124,7 @@ def load_config(path: str = DEFAULT_CONFIG_PATH) -> Config:
         cache_path=config.cache_path,
         stale_after_seconds=config.stale_after_seconds,
         max_cache_bytes=config.max_cache_bytes,
+        icloud_snapshot_path=config.icloud_snapshot_path,
         tls=config.tls,
         source_path=resolved,
     )
@@ -202,6 +206,14 @@ def validate_config(raw: Dict[str, Any]) -> Config:
     if not (1024 <= max_cache <= 64 * 1024 * 1024):
         raise ConfigError("maxCacheBytes must be between 1024 and 67108864")
 
+    snapshot_path = raw.get(
+        "icloudSnapshotPath",
+        os.path.join(DEFAULT_ICLOUD_DIR, DEFAULT_ICLOUD_FILE),
+    )
+    if not isinstance(snapshot_path, str) or not snapshot_path.strip():
+        raise ConfigError("icloudSnapshotPath must be a path string")
+    snapshot_path = _expand(snapshot_path)
+
     tls_raw = raw.get("tls")
     tls: Optional[TlsConfig] = None
     if tls_raw is not None:
@@ -237,6 +249,7 @@ def validate_config(raw: Dict[str, Any]) -> Config:
         cache_path=cache_path,
         stale_after_seconds=stale_after,
         max_cache_bytes=max_cache,
+        icloud_snapshot_path=snapshot_path,
         tls=tls,
     )
 
