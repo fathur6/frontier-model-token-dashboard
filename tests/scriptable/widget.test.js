@@ -467,6 +467,30 @@ test("Scriptable entry uses top-level await outside the Node path", () => {
   assert.ok(source.indexOf("__FRONTIER_TEST_HARNESS__") !== -1);
 });
 
+test("pairing works when only the renamed Alert API exists", async () => {
+  const environment = mock.install({ runsInWidget: false });
+  environment.alertQueue.push({ button: 0, fields: [ENDPOINT, TOKEN] });
+  environment.alertQueue.push({ button: 4 });
+  const prototype = global.Alert.prototype;
+  const legacy = {};
+  for (const name of [
+    "addActionButton",
+    "addDestructiveActionButton",
+    "addCancelButton",
+  ]) {
+    legacy[name] = prototype[name];
+    delete prototype[name];
+  }
+  try {
+    mock.queueResponse(environment, mock.jsonResponse(payload()));
+    await __test.main();
+  } finally {
+    Object.assign(prototype, legacy);
+  }
+  assert.strictEqual(environment.keychain.get(CONSTANTS.KEY_ENDPOINT), ENDPOINT);
+  assert.strictEqual(environment.keychain.get(CONSTANTS.KEY_TOKEN), TOKEN);
+});
+
 // ---------------------------------------------------------------------------
 // Runner
 // ---------------------------------------------------------------------------

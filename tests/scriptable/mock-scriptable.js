@@ -184,6 +184,19 @@ class Alert {
     return field ? field.value : null;
   }
 
+  addAction(title) {
+    this.buttons.push(title);
+  }
+
+  addDestructiveAction(title) {
+    this.buttons.push(title);
+  }
+
+  addCancelAction(title) {
+    this.cancelIndex = this.buttons.length;
+    this.buttons.push(title);
+  }
+
   addActionButton(title) {
     this.buttons.push(title);
   }

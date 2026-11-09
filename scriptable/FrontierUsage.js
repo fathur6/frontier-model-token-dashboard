@@ -718,11 +718,37 @@ function buildWidget(view, family) {
 // In-app pairing and maintenance UI
 // ---------------------------------------------------------------------------
 
+// Scriptable renamed the Alert methods. Support both the current
+// addAction/addCancelAction/addDestructiveAction API and older builds.
+function addAlertAction(alert, title) {
+  if (typeof alert.addAction === "function") {
+    alert.addAction(title);
+    return;
+  }
+  alert.addActionButton(title);
+}
+
+function addAlertDestructiveAction(alert, title) {
+  if (typeof alert.addDestructiveAction === "function") {
+    alert.addDestructiveAction(title);
+    return;
+  }
+  alert.addDestructiveActionButton(title);
+}
+
+function addAlertCancelAction(alert, title) {
+  if (typeof alert.addCancelAction === "function") {
+    alert.addCancelAction(title);
+    return;
+  }
+  alert.addCancelButton(title);
+}
+
 async function showMessage(title, message) {
   const alert = new Alert();
   alert.title = title;
   alert.message = message;
-  alert.addActionButton("OK");
+  addAlertAction(alert, "OK");
   await alert.present();
 }
 
@@ -737,8 +763,8 @@ async function promptSetup(currentEndpoint, tokenOnly) {
     alert.addTextField("https://192.168.1.20:8787/v1/usage", currentEndpoint || "");
   }
   alert.addTextField("Widget token", "");
-  alert.addActionButton("Save");
-  alert.addCancelButton("Cancel");
+  addAlertAction(alert, "Save");
+  addAlertCancelAction(alert, "Cancel");
   const choice = await alert.present();
   if (choice === -1) return false;
 
@@ -801,11 +827,11 @@ async function runInApp() {
   const alert = new Alert();
   alert.title = "Frontier Usage";
   alert.message = statusText(view);
-  alert.addActionButton("Refresh & preview");
-  alert.addActionButton("Change endpoint");
-  alert.addActionButton("Replace token");
-  alert.addActionButton("Forget pairing & clear cache");
-  alert.addCancelButton("Cancel");
+  addAlertAction(alert, "Refresh & preview");
+  addAlertAction(alert, "Change endpoint");
+  addAlertAction(alert, "Replace token");
+  addAlertAction(alert, "Forget pairing & clear cache");
+  addAlertCancelAction(alert, "Cancel");
   const choice = await alert.present();
 
   if (choice === 0) {
@@ -819,8 +845,8 @@ async function runInApp() {
     confirm.title = "Forget pairing?";
     confirm.message =
       "This removes the endpoint, the widget token and cached readings from this iPhone. The Mac companion keeps running.";
-    confirm.addDestructiveActionButton("Forget");
-    confirm.addCancelButton("Cancel");
+    addAlertDestructiveAction(confirm, "Forget");
+    addAlertCancelAction(confirm, "Cancel");
     const confirmed = await confirm.present();
     if (confirmed === 0) {
       forgetPairing();
@@ -904,7 +930,7 @@ if (IS_TEST_HARNESS) {
         const alert = new Alert();
         alert.title = "Frontier Usage failed";
         alert.message = message;
-        alert.addActionButton("OK");
+        addAlertAction(alert, "OK");
         await alert.present();
       } catch (ignored) {
         // No UI left to show the failure.
