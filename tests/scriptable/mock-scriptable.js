@@ -1,5 +1,8 @@
 "use strict";
 
+// Marks the Node harness so the widget imports instead of auto-running.
+globalThis.__FRONTIER_TEST_HARNESS__ = true;
+
 // Minimal Scriptable API mock. It exists only to exercise the widget logic in
 // Node; it is not a Scriptable emulator and makes no network requests.
 

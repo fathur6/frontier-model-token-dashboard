@@ -438,6 +438,27 @@ test("Malaysia time formatting is explicit and offset by eight hours", () => {
   assert.strictEqual(__test.relativeDuration(1800), "30m ago");
 });
 
+test("Scriptable entry runs even when the host defines a CommonJS module", async () => {
+  const vm = require("vm");
+  const environment = mock.install({ runsInWidget: false });
+  environment.alertQueue.push({ button: -1 });
+  delete globalThis.__FRONTIER_TEST_HARNESS__;
+  globalThis.module = { exports: {} };
+  const code = fs.readFileSync(
+    path.join(__dirname, "..", "..", "scriptable", "FrontierUsage.js"),
+    "utf8"
+  );
+  try {
+    vm.runInThisContext(code, { filename: "FrontierUsage.js" });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  } finally {
+    delete globalThis.module;
+    globalThis.__FRONTIER_TEST_HARNESS__ = true;
+  }
+  assert.ok(environment.alerts.length >= 1, "pairing alert should appear");
+  assert.strictEqual(environment.alerts[0].title, "Pair Frontier Usage");
+});
+
 // ---------------------------------------------------------------------------
 // Runner
 // ---------------------------------------------------------------------------

@@ -2,7 +2,7 @@
 // These must be the first lines in the file.
 // icon-color: gray; icon-glyph: chart.bar;
 //
-// Frontier Usage — Home Screen widget for the Frontier Model Token Dashboard.
+// Frontier Usage - Home Screen widget for the Frontier Model Token Dashboard.
 //
 // Reads the Mac companion's read-only HTTPS API. The widget token is stored in
 // the iOS Keychain and is only ever sent in the Authorization header. Provider
@@ -77,7 +77,7 @@ function objectOrEmpty(value) {
 
 function formatMYT(value, options) {
   const date = value instanceof Date ? value : parseISO(value);
-  if (!date) return "—";
+  if (!date) return "\u2014";
   const myt = new Date(date.getTime() + 8 * 3600 * 1000);
   const day = myt.getUTCDate();
   const month = MONTHS[myt.getUTCMonth()];
@@ -103,18 +103,18 @@ function relativeDuration(seconds) {
 }
 
 function formatUsd(value) {
-  if (value === null || value === undefined) return "—";
+  if (value === null || value === undefined) return "\u2014";
   return "$" + value.toFixed(2);
 }
 
 function formatPercent(value) {
-  if (value === null || value === undefined) return "—";
+  if (value === null || value === undefined) return "\u2014";
   const rounded = Math.round(value * 10) / 10;
   return (Math.floor(rounded) === rounded ? String(rounded) : rounded.toFixed(1)) + "%";
 }
 
 function formatTokens(value) {
-  if (value === null || value === undefined) return "—";
+  if (value === null || value === undefined) return "\u2014";
   if (value < 1000) return String(value);
   if (value < 1000000) return (value / 1000).toFixed(1) + "K";
   return (value / 1000000).toFixed(1) + "M";
@@ -412,7 +412,7 @@ function buildView(state, now) {
     if (age > data.staleAfterSeconds) {
       mode = "stale";
       status = "STALE CACHE";
-      detail = "Mac reachable · dashboard cache is old";
+      detail = "Mac reachable \u00b7 dashboard cache is old";
     } else {
       mode = "live";
       status = "LIVE";
@@ -422,28 +422,28 @@ function buildView(state, now) {
     if (data) {
       mode = "offline";
       status = "OFFLINE";
-      detail = "Cached readings · Mac unreachable";
+      detail = "Cached readings \u00b7 Mac unreachable";
     } else {
       mode = "no-data";
       status = "NO DATA";
-      detail = "Mac unreachable · no cached readings yet";
+      detail = "Mac unreachable \u00b7 no cached readings yet";
     }
   } else if (state.kind === "auth" ) {
     mode = data ? "offline" : "no-data";
     status = "AUTH FAILED";
-    detail = data ? "Cached readings · token rejected" : "Token rejected";
+    detail = data ? "Cached readings \u00b7 token rejected" : "Token rejected";
   } else if (state.kind === "invalid") {
     mode = data ? "offline" : "no-data";
     status = "INVALID RESPONSE";
-    detail = data ? "Cached readings · response not accepted" : "Response not accepted";
+    detail = data ? "Cached readings \u00b7 response not accepted" : "Response not accepted";
   } else if (state.kind === "redirect") {
     mode = data ? "offline" : "no-data";
     status = "BLOCKED REDIRECT";
-    detail = data ? "Cached readings · redirect refused" : "Redirect refused";
+    detail = data ? "Cached readings \u00b7 redirect refused" : "Redirect refused";
   } else if (state.kind === "http") {
     mode = data ? "offline" : "no-data";
     status = "MAC ERROR";
-    detail = data ? "Cached readings · Mac returned an error" : "Mac returned an error";
+    detail = data ? "Cached readings \u00b7 Mac returned an error" : "Mac returned an error";
   } else if (state.kind === "unpaired") {
     mode = "unpaired";
     status = "PAIR REQUIRED";
@@ -488,11 +488,11 @@ function addText(container, value, size, hex, weight) {
 }
 
 function statusGlyph(mode) {
-  if (mode === "live") return "●";
-  if (mode === "stale") return "◐";
-  if (mode === "offline") return "○";
-  if (mode === "unpaired" || mode === "no-data") return "○";
-  return "×";
+  if (mode === "live") return "\u25CF";
+  if (mode === "stale") return "\u25D0";
+  if (mode === "offline") return "\u25CB";
+  if (mode === "unpaired" || mode === "no-data") return "\u25CB";
+  return "\u00D7";
 }
 
 function addHeader(container, view) {
@@ -549,7 +549,7 @@ function addFooter(container, view, includeDetail) {
   const age = view.cacheAgeSeconds === null ? "unknown" : relativeDuration(view.cacheAgeSeconds);
   addText(
     container,
-    "Refreshed " + formatMYT(view.data.refreshedAt) + " MYT · " + age,
+    "Refreshed " + formatMYT(view.data.refreshedAt) + " MYT \u00b7 " + age,
     9,
     COLOR_SECONDARY,
     "regular"
@@ -568,7 +568,7 @@ function metricRows(view) {
 
 function resetLine(label, window) {
   if (!window || window.remainingPercent === null) return label + " unavailable";
-  if (window.resetPassed) return label + " reset passed · awaiting refresh";
+  if (window.resetPassed) return label + " reset passed \u00b7 awaiting refresh";
   if (!window.resetsAt) return label + " reset unknown";
   return label + " resets " + formatMYT(window.resetsAt);
 }
@@ -676,16 +676,16 @@ function addLarge(widget, view) {
   widget.addSpacer(2);
   const tokenLabel =
     data.tokensPeriodStart && data.tokensPeriodEnd
-      ? "24h input tokens · " +
+      ? "24h input tokens \u00b7 " +
         formatMYT(data.tokensPeriodStart, { timeOnly: true }) +
-        "–" +
+        "\u2013" +
         formatMYT(data.tokensPeriodEnd, { timeOnly: true }) +
         " MYT"
       : "24h input tokens";
   addText(widget, tokenLabel, 9, COLOR_SECONDARY, "regular");
   addText(
     widget,
-    "OpenAI " + formatTokens(data.openaiInputTokens) + " · DeepSeek " + formatTokens(data.deepseekInputTokens),
+    "OpenAI " + formatTokens(data.openaiInputTokens) + " \u00b7 DeepSeek " + formatTokens(data.deepseekInputTokens),
     12,
     COLOR_PRIMARY,
     "mono"
@@ -757,7 +757,7 @@ async function promptSetup(currentEndpoint, tokenOnly) {
   if (!TOKEN_PATTERN.test(token)) {
     await showMessage(
       "Invalid token",
-      "The widget token must be the 64-character token generated by the companion (43–128 URL-safe characters)."
+      "The widget token must be the 64-character token generated by the companion (43\u2013128 URL-safe characters)."
     );
     return false;
   }
@@ -766,11 +766,11 @@ async function promptSetup(currentEndpoint, tokenOnly) {
 }
 
 function statusText(view) {
-  if (!view.data) return view.status + " — " + view.detail;
+  if (!view.data) return view.status + " \u2014 " + view.detail;
   const age = view.cacheAgeSeconds === null ? "unknown" : relativeDuration(view.cacheAgeSeconds);
   return (
     view.status +
-    " — " +
+    " \u2014 " +
     view.detail +
     "\nDashboard refreshed " +
     formatMYT(view.data.refreshedAt) +
@@ -847,7 +847,10 @@ async function main() {
   await runInApp();
 }
 
-if (typeof module !== "undefined" && module.exports) {
+const IS_TEST_HARNESS =
+  typeof globalThis !== "undefined" && globalThis.__FRONTIER_TEST_HARNESS__ === true;
+
+if (IS_TEST_HARNESS) {
   // Node test harness: expose the pure pieces instead of running the widget.
   module.exports = {
     __test: {
@@ -880,16 +883,30 @@ if (typeof module !== "undefined" && module.exports) {
     },
   };
 } else {
+  // Scriptable is the default runtime, even if the host defines a CommonJS
+  // `module` object. Node tests opt in through __FRONTIER_TEST_HARNESS__.
   main().catch(async (error) => {
-    // Last-resort failure card: never include response bodies or tokens.
-    const widget = new ListWidget();
-    widget.backgroundColor = color(COLOR_BACKGROUND);
-    widget.setPadding(14, 14, 12, 14);
-    addText(widget, "FRONTIER", 9, COLOR_SECONDARY, "bold");
-    widget.addSpacer();
-    addText(widget, "WIDGET ERROR", 12, COLOR_PRIMARY, "bold");
-    addText(widget, "Open Scriptable and run this script.", 9, COLOR_SECONDARY, "regular");
-    if (config.runsInWidget) Script.setWidget(widget);
+    const message = String((error && (error.message || error)) || "unknown error");
+    if (config.runsInWidget) {
+      const widget = new ListWidget();
+      widget.backgroundColor = color(COLOR_BACKGROUND);
+      widget.setPadding(14, 14, 12, 14);
+      addText(widget, "FRONTIER", 9, COLOR_SECONDARY, "bold");
+      widget.addSpacer();
+      addText(widget, "WIDGET ERROR", 12, COLOR_PRIMARY, "bold");
+      addText(widget, "Open Scriptable and run this script.", 9, COLOR_SECONDARY, "regular");
+      Script.setWidget(widget);
+    } else {
+      try {
+        const alert = new Alert();
+        alert.title = "Frontier Usage failed";
+        alert.message = message;
+        alert.addActionButton("OK");
+        await alert.present();
+      } catch (ignored) {
+        // No UI left to show the failure.
+      }
+    }
     Script.complete();
   });
 }
