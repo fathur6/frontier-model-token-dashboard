@@ -183,6 +183,45 @@ def _icloud_export_loop(config, interval_seconds: int, stop_event) -> None:
             break
 
 
+def command_snapshot(args: argparse.Namespace) -> int:
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s"
+    )
+    config = load_config(args.config)
+    if args.once:
+        try:
+            export_snapshot(
+                config.cache_path,
+                config.icloud_snapshot_path,
+                config.stale_after_seconds,
+                config.max_cache_bytes,
+            )
+        except CacheUnavailable:
+            print("cache unavailable; snapshot not updated", file=sys.stderr)
+            return 1
+        except CacheInvalid:
+            print("cache invalid; snapshot not updated", file=sys.stderr)
+            return 1
+        return 0
+
+    if args.every < 60:
+        print("error: --every must be at least 60 seconds", file=sys.stderr)
+        return 2
+    stop_event = threading.Event()
+
+    def _stop(signum: int, frame: Optional[Any]) -> None:  # noqa: ARG001
+        LOGGER.info("snapshot loop stopping")
+        stop_event.set()
+
+    signal.signal(signal.SIGINT, _stop)
+    signal.signal(signal.SIGTERM, _stop)
+    LOGGER.info(
+        "iCloud snapshot loop started (%ds); no LAN port is bound", args.every
+    )
+    _icloud_export_loop(config, args.every, stop_event)
+    return 0
+
+
 def command_serve(args: argparse.Namespace) -> int:
     logging.basicConfig(
         level=logging.DEBUG if args.verbose else logging.INFO,
@@ -267,6 +306,15 @@ def build_parser() -> argparse.ArgumentParser:
     export_icloud.add_argument("--path", default=None)
     export_icloud.add_argument("--quiet", action="store_true")
     export_icloud.set_defaults(handler=command_export_icloud)
+
+    snapshot = subparsers.add_parser(
+        "snapshot",
+        help="write the iCloud snapshot hourly without binding a LAN port",
+    )
+    snapshot.add_argument("--config", default=DEFAULT_CONFIG_PATH)
+    snapshot.add_argument("--every", type=int, default=3600, metavar="SECONDS")
+    snapshot.add_argument("--once", action="store_true")
+    snapshot.set_defaults(handler=command_snapshot)
 
     rotate = subparsers.add_parser("rotate-token", help="replace the widget token")
     rotate.add_argument("--config", default=DEFAULT_CONFIG_PATH)

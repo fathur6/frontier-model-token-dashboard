@@ -8,7 +8,8 @@ cd companion
 /usr/bin/python3 -m frontier_usage_api init      # prints the widget token once
 /usr/bin/python3 -m frontier_usage_api check
 /usr/bin/python3 -m frontier_usage_api serve
-/usr/bin/python3 -m frontier_usage_api export-icloud   # one-off hourly snapshot
+/usr/bin/python3 -m frontier_usage_api export-icloud   # one-off iCloud snapshot
+/usr/bin/python3 -m frontier_usage_api snapshot --every 3600   # hourly, no LAN bind
 /usr/bin/python3 -m unittest discover -s tests -t .
 ./tests/smoke_https.sh                 # curl end-to-end with a throwaway cert
 ```

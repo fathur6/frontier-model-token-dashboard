@@ -347,13 +347,29 @@ figures. Delete the file to remove it.
 
 ### Enable / verify
 
-The exporter runs inside `serve` at startup and then hourly (`--export-every`,
-default 3600 seconds):
+There are two ways to run it. Pick one:
+
+1. **Standalone, independent of Wi-Fi (recommended for travel/office)** — no
+   port is bound, so it keeps exporting on any network or with Wi-Fi off:
+
+   ```bash
+   cd "$REPO/companion"
+   /usr/bin/python3 -m frontier_usage_api snapshot --every 3600
+   ```
+
+   It exports immediately, then hourly. Run it from Terminal (see the privacy
+   limitation below about launchd).
+
+2. **Inside the LAN server** — `serve` also exports at startup and hourly
+   (`--export-every`, default 3600 seconds):
 
 ```bash
 cd "$REPO/companion"
 /usr/bin/python3 -m frontier_usage_api serve --config ~/.config/frontier-usage-api/config.json
 ```
+
+If both run, add `--export-every 0` to `serve` so only one process writes the
+snapshot. Duplicate writers are harmless (atomic replace) but redundant.
 
 Manual one-off (useful for testing):
 
