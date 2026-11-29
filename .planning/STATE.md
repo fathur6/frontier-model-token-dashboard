@@ -114,9 +114,10 @@ None yet.
 | 260918-rkx | Release Phase 5 Settings and provider credentials as v1.5.0/build 6 | 2026-09-18 | Complete |
 | 261028-uuc | Fix provider settings not applying (duplicate instances, menu re-fit, refresh) | 2026-10-28 | Complete |
 | 261109-luw | Local iPhone Home Screen widget: authenticated read-only Mac companion + Scriptable widget | 2026-11-09 | Complete |
+| 261130-b1f | Configurable monthly report email recipient in Settings | 2026-11-30 | Complete |
 
 ## Session Continuity
 
-Last session: 2026-11-09T12:00:00.000Z
-Stopped at: Completed quick task 261109-luw local iPhone usage widget (companion API + Scriptable widget + docs); no push, release, LaunchAgent load or system trust change.
+Last session: 2026-11-30T00:05:00.000Z
+Stopped at: Completed quick task 261130-b1f configurable monthly report email recipient (Settings UI + UserDefaults + service wiring); committed 8f9b1f1, not pushed.
 Resume file: .planning/quick/261109-luw-local-iphone-usage-widget/261109-luw-SUMMARY.md
