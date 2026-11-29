@@ -32,6 +32,7 @@
 		B8D49EE8A1706B2E80260EA3 /* OpenAIQuotaFetcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC128F7F9E1CBA252DDF54E4 /* OpenAIQuotaFetcher.swift */; };
 		BFD63611C9099FB0FE12F3BD /* ProviderDisplayPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68ACA9AECFC421DF2FE6E3FF /* ProviderDisplayPreferences.swift */; };
 		D3C4003C82352CDD5F4E476D /* DataStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0912346CB928974051E1022E /* DataStore.swift */; };
+		ECD91F02771108FFFEA5C94C /* MonthlyReportPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05E40AF65E6E0DADFC4604FF /* MonthlyReportPreferences.swift */; };
 		EFDA1C3B50622DE2F12DE4BD /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = 12DC161720455DF4EC7AA3EF /* AppIcon.icns */; };
 		F107D2E927D2FD958357A57B /* DataFetcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 711320B0D3258720311ED9F3 /* DataFetcher.swift */; };
 		FE3F6BC76E910466ECFE4FFA /* QuotaLedger.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD4DC223767B496CBC536074 /* QuotaLedger.swift */; };
@@ -39,6 +40,7 @@
 
 /* Begin PBXFileReference section */
 		059695BD00AB2842E9B8F099 /* ProviderSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProviderSettingsView.swift; sourceTree = "<group>"; };
+		05E40AF65E6E0DADFC4604FF /* MonthlyReportPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonthlyReportPreferences.swift; sourceTree = "<group>"; };
 		0912346CB928974051E1022E /* DataStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataStore.swift; sourceTree = "<group>"; };
 		0D7C764A8EA855A5C02F27E8 /* QuotaLedgerService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuotaLedgerService.swift; sourceTree = "<group>"; };
 		12DC161720455DF4EC7AA3EF /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
@@ -111,6 +113,7 @@
 				0912346CB928974051E1022E /* DataStore.swift */,
 				E9B7995413873DCF4CA08B8E /* LocalUsage.swift */,
 				5D411F9C4A2DCADC9505ECCB /* Models.swift */,
+				05E40AF65E6E0DADFC4604FF /* MonthlyReportPreferences.swift */,
 				C81D6CB5A6E5D9EA8F8967B4 /* ProviderCredentialResolver.swift */,
 				2F186BCE7084D37E7240C12B /* ProviderCredentialStore.swift */,
 				68ACA9AECFC421DF2FE6E3FF /* ProviderDisplayPreferences.swift */,
@@ -238,6 +241,7 @@
 				530AD7BBD8D39E36832802D7 /* LocalUsage.swift in Sources */,
 				2814AD6449D70940E5723C67 /* LocalUsageReader.swift in Sources */,
 				75040126C34521ADF64424E2 /* Models.swift in Sources */,
+				ECD91F02771108FFFEA5C94C /* MonthlyReportPreferences.swift in Sources */,
 				B8D49EE8A1706B2E80260EA3 /* OpenAIQuotaFetcher.swift in Sources */,
 				7B4D1F46BEC7BD1429639AFB /* OpenAIUsageCollector.swift in Sources */,
 				84351CF63C07C3F339734BE3 /* OpencodeWidgetApp.swift in Sources */,

@@ -31,8 +31,9 @@ final class QuotaLedgerService {
     static let shared = QuotaLedgerService()
 
     let ledger: QuotaLedger
-    private let reporter: QuotaMonthlyReporter
-    private let to = "fathur6@gmail.com"
+    private let sender: QuotaEmailSending
+    private let archiveDir: String
+    private let monthlyReportStore: MonthlyReportStore
     private let now: () -> Date
     private let hourlyTotals: () -> [Date: OpenAIHourlyTotal]?
     private let deepseekHourlyTotals: () -> [Date: DeepSeekHourlyTotal]?
@@ -44,7 +45,8 @@ final class QuotaLedgerService {
         now: @escaping () -> Date = Date.init,
         hourlyTotals: (() -> [Date: OpenAIHourlyTotal]?)? = nil,
         deepseekHourlyTotals: (() -> [Date: DeepSeekHourlyTotal]?)? = nil,
-        localUsage: (() -> LocalUsageSnapshot)? = nil
+        localUsage: (() -> LocalUsageSnapshot)? = nil,
+        monthlyReportStore: MonthlyReportStore = .shared
     ) {
         let fm = FileManager.default
         let base = ledgerPath ?? fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
@@ -53,10 +55,10 @@ final class QuotaLedgerService {
         let parent = (dbPath as NSString).deletingLastPathComponent
         try? fm.createDirectory(atPath: parent, withIntermediateDirectories: true)
         let ledger = QuotaLedger.open(path: dbPath)
-        let sender = ProcessQuotaEmailSender()
-        let archiveDir = "\(base)/archive"
         self.ledger = ledger
-        self.reporter = QuotaMonthlyReporter(ledger: ledger, sender: sender, to: to, now: { Date() }, archiveDir: archiveDir)
+        self.sender = ProcessQuotaEmailSender()
+        self.archiveDir = "\(base)/archive"
+        self.monthlyReportStore = monthlyReportStore
         self.now = now
         self.hourlyTotals = hourlyTotals ?? { nil }
         self.deepseekHourlyTotals = deepseekHourlyTotals ?? { nil }
@@ -141,6 +143,17 @@ final class QuotaLedgerService {
     }
 
     func runMonthlyReportIfDue() async {
+        // Resolve the recipient at send time so a change in Settings applies on
+        // the next refresh; an empty, off, or invalid configuration sends nothing.
+        guard let recipient = monthlyReportStore.load().effectiveRecipient else { return }
+        let reportDate = now()
+        let reporter = QuotaMonthlyReporter(
+            ledger: ledger,
+            sender: sender,
+            to: recipient,
+            now: { reportDate },
+            archiveDir: archiveDir
+        )
         _ = await reporter.runIfDue()
     }
 

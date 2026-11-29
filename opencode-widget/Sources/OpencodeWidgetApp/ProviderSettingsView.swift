@@ -10,22 +10,39 @@ struct ProviderSettingsView: View {
     @State private var coordinator: ProviderSetupCoordinator
     @State private var expandedProviders: Set<ProviderID> = []
     @State private var candidateKeys: [ProviderID: String] = [:]
+    @State private var reportEnabled: Bool
+    @State private var reportRecipient: String
 
+    private let monthlyReportStore: MonthlyReportStore
     private let onCredentialsChanged: @MainActor () -> Void
 
     @MainActor
-    init(preferences: ProviderDisplayPreferences, onCredentialsChanged: @escaping @MainActor () -> Void = {}) {
-        self.init(preferences: preferences, coordinator: ProviderSetupCoordinator(), onCredentialsChanged: onCredentialsChanged)
+    init(
+        preferences: ProviderDisplayPreferences,
+        monthlyReportStore: MonthlyReportStore = .shared,
+        onCredentialsChanged: @escaping @MainActor () -> Void = {}
+    ) {
+        self.init(
+            preferences: preferences,
+            coordinator: ProviderSetupCoordinator(),
+            monthlyReportStore: monthlyReportStore,
+            onCredentialsChanged: onCredentialsChanged
+        )
     }
 
     @MainActor
     init(
         preferences: ProviderDisplayPreferences,
         coordinator: ProviderSetupCoordinator,
+        monthlyReportStore: MonthlyReportStore = .shared,
         onCredentialsChanged: @escaping @MainActor () -> Void = {}
     ) {
+        let report = monthlyReportStore.load()
         _preferences = State(initialValue: preferences)
         _coordinator = State(initialValue: coordinator)
+        _reportEnabled = State(initialValue: report.isEnabled)
+        _reportRecipient = State(initialValue: report.recipient)
+        self.monthlyReportStore = monthlyReportStore
         self.onCredentialsChanged = onCredentialsChanged
     }
 
@@ -44,10 +61,13 @@ struct ProviderSettingsView: View {
                         Divider()
                     }
                 }
+
+                Divider()
+                monthlyReportSection
             }
             .padding(20)
         }
-        .frame(minWidth: 440, idealWidth: 440, maxWidth: 440, minHeight: 300, maxHeight: 520)
+        .frame(minWidth: 440, idealWidth: 440, maxWidth: 440, minHeight: 360, maxHeight: 640)
         // The app is an LSUIElement accessory, so the window can otherwise open
         // behind whatever app is frontmost and look like nothing happened.
         .onAppear { NSApp.activate(ignoringOtherApps: true) }
@@ -139,6 +159,79 @@ struct ProviderSettingsView: View {
                 }
             }
         }
+    }
+
+    // MARK: Monthly report
+
+    private var monthlyReportSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Monthly report")
+                .font(.title2.weight(.semibold))
+            Text("On the last day of each month the widget emails that month's hourly quota records as a CSV. Enter the address that should receive it.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+
+            Toggle("Email the monthly report", isOn: reportEnabledBinding)
+                .toggleStyle(.switch)
+
+            TextField("you@example.com", text: reportRecipientBinding)
+                .textFieldStyle(.roundedBorder)
+                .disabled(!reportEnabled)
+                .accessibilityLabel("Monthly report recipient email")
+
+            reportStatus
+        }
+    }
+
+    @ViewBuilder
+    private var reportStatus: some View {
+        if !reportEnabled {
+            Text("Monthly email is off. No report will be sent.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        } else if trimmedReportRecipient.isEmpty {
+            Text("Add your email address to start receiving the monthly report.")
+                .font(.caption)
+                .foregroundStyle(.orange)
+        } else if !MonthlyReportRecipient.isValid(trimmedReportRecipient) {
+            Text("Enter a valid email address, for example name@example.com.")
+                .font(.caption)
+                .foregroundStyle(.red)
+        } else {
+            Text("The report will be emailed to \(trimmedReportRecipient).")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var trimmedReportRecipient: String {
+        reportRecipient.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var reportEnabledBinding: Binding<Bool> {
+        Binding(
+            get: { reportEnabled },
+            set: { value in
+                reportEnabled = value
+                persistReportSettings()
+            }
+        )
+    }
+
+    private var reportRecipientBinding: Binding<String> {
+        Binding(
+            get: { reportRecipient },
+            set: { value in
+                reportRecipient = value
+                persistReportSettings()
+            }
+        )
+    }
+
+    private func persistReportSettings() {
+        monthlyReportStore.save(
+            MonthlyReportSettings(isEnabled: reportEnabled, recipient: reportRecipient)
+        )
     }
 
     private func visibilityBinding(for provider: ProviderID) -> Binding<Bool> {
