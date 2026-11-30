@@ -37,9 +37,18 @@ date: 2026-11-30
   signature `adhoc`.
 - `version.json` parses as valid JSON.
 
-## Not done (needs Aman's approval)
+## Published and installed (2026-11-30, approved by Aman)
 
-- `git push origin main`
-- `git tag v1.5.5 && git push origin v1.5.5`
-- `gh release create v1.5.5` with the DMG
-- Installing the new build over `/Applications/OpencodeWidgetApp.app`
+- Pushed `main` (`7df2e80..e4fa068`, 18 commits).
+- Tag `v1.5.5` created and pushed.
+- GitHub release published with the DMG:
+  https://github.com/fathur6/frontier-model-token-dashboard/releases/tag/v1.5.5
+- Downloaded the published asset and verified its SHA-256 matches the local DMG.
+- Installed over `/Applications/OpencodeWidgetApp.app`; running build reports
+  1.5.5 (11), arm64, ad-hoc signature.
+- Previous 1.5.4 bundle backed up at `/tmp/OpencodeWidgetApp-1.5.4-backup.app`.
+
+## Follow-up for Aman
+
+- Open **Settings → Monthly report** and enter the recipient address. The
+  install starts with no recipient, so no month-end email is sent until then.

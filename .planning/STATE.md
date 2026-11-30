@@ -119,6 +119,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-11-30T07:20:00.000Z
-Stopped at: Prepared v1.5.5 (bump 11, version.json, release notes, DMG checksum) and quick task 261130-rls; nothing pushed, tagged, released or installed.
+Last session: 2026-11-30T15:22:00+0800
+Stopped at: Published v1.5.5 (pushed main, tag, GitHub release with DMG) and installed 1.5.5 (11) over /Applications; published asset checksum verified; monthly report recipient still needs to be entered in Settings.
 Resume file: .planning/quick/261109-luw-local-iphone-usage-widget/261109-luw-SUMMARY.md
