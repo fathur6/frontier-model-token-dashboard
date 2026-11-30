@@ -148,6 +148,15 @@ window.
 
 See [docs/releases/v1.5.7.md](docs/releases/v1.5.7.md) for release notes.
 
+### v1.5.9: Popup beside the menu bar, Settings on top
+
+The Usage & Quota popup now opens at the top-right, 8 pt under the menu bar and
+12 pt from the edge, capped at 1280 × 700 so the charts fill it without spare
+height. Settings opens at the top-left at 440 × 632 with the full Monthly report
+section visible, and the recipient email now persists correctly across launches.
+
+See [docs/releases/v1.5.9.md](docs/releases/v1.5.9.md) for release notes.
+
 ## Publishing a release
 
 1. Bump `CFBundleShortVersionString` / `CFBundleVersion` in

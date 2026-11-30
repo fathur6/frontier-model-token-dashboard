@@ -1,6 +1,6 @@
 {
-  "latest": "1.5.7",
-  "build": 13,
-  "url": "https://github.com/fathur6/frontier-model-token-dashboard/releases/tag/v1.5.7",
-  "notes": "The Settings window now opens tall enough to show the Monthly report email field without scrolling."
+  "latest": "1.5.9",
+  "build": 15,
+  "url": "https://github.com/fathur6/frontier-model-token-dashboard/releases/tag/v1.5.9",
+  "notes": "The chart popup opens beside the menu bar, Settings sits at the top without spare space, and the monthly report email now persists."
 }
