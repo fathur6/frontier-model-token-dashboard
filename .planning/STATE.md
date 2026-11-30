@@ -119,9 +119,10 @@ None yet.
 | 261130-cmb | Combined Usage & Quota popup (70% floating window, hover on lines and bars) | 2026-11-30 | Complete |
 | 261130-vis | Make the Monthly report email visible in Settings (tall window) | 2026-11-30 | Complete |
 | 261130-anchor | Anchor the chart popup top-right and cap its size | 2026-11-30 | Complete |
+| 261130-settings | Move Settings to the top, shrink empty space, persist the report email | 2026-11-30 | Complete |
 
 ## Session Continuity
 
-Last session: 2026-11-30T19:36:00+0800
-Stopped at: Anchored the chart popup top-right (1280×700) and installed 1.5.8 (14); version.json still points at 1.5.7, awaiting review before publishing.
+Last session: 2026-11-30T19:45:00+0800
+Stopped at: Installed 1.5.9 (15) with Settings top-left 440×632 and a fixed monthly-report email persistence (fathur6@gmail.com saved); 1.5.8/1.5.9 not published yet.
 Resume file: .planning/quick/261109-luw-local-iphone-usage-widget/261109-luw-SUMMARY.md
