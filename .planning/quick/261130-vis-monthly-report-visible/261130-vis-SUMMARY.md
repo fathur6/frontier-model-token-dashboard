@@ -35,3 +35,9 @@ date: 2026-11-30
 - Type the recipient address into the field (the field is empty on installs that
   never set one) and close Settings. Today is the last day of November, so the
   report is due on the next refresh after a valid address is saved.
+
+## Published
+
+- Pushed `main` (`b9ea09b..10a570d`) and tag `v1.5.7`.
+- Release: https://github.com/fathur6/frontier-model-token-dashboard/releases/tag/v1.5.7
+- Manifest serves 1.5.7 / 13; downloaded asset checksum matches the local DMG.

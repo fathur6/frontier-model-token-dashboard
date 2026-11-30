@@ -121,6 +121,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-11-30T15:38:00+0800
-Stopped at: Published v1.5.6 (push main, tag, GitHub release with DMG) and installed 1.5.6 (12) locally; published asset checksum verified; monthly report recipient still needs to be entered in Settings.
+Last session: 2026-11-30T19:32:00+0800
+Stopped at: Published v1.5.7 (13) with the taller Settings window so the Monthly report email field is visible; installed locally and verified with ⌘,; monthly recipient still empty, waiting for Aman to type it.
 Resume file: .planning/quick/261109-luw-local-iphone-usage-widget/261109-luw-SUMMARY.md
