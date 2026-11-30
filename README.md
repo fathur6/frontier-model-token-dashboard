@@ -118,6 +118,16 @@ malformed manifests and non-HTTPS/non-GitHub links are ignored.
 
 See [docs/releases/v1.5.2.md](docs/releases/v1.5.2.md) for release notes.
 
+### v1.5.5: Configurable monthly report recipient
+
+**Settings → Monthly report** now owns the month-end email: an enable toggle
+and a recipient field, stored locally and applied on the next refresh. The
+report is sent only when the address is valid; there is no hardcoded recipient
+anymore. Provider settings also apply to the live menu immediately, and the
+opt-in local iPhone widget (companion API + Scriptable) ships in this release.
+
+See [docs/releases/v1.5.5.md](docs/releases/v1.5.5.md) for release notes.
+
 ## Publishing a release
 
 1. Bump `CFBundleShortVersionString` / `CFBundleVersion` in

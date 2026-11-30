@@ -1,6 +1,6 @@
 {
-  "latest": "1.5.3",
-  "build": 9,
-  "url": "https://github.com/fathur6/frontier-model-token-dashboard/releases/tag/v1.5.3",
-  "notes": "Adds a Hermes-style version readout and renames the project to Frontier Model Token Dashboard."
+  "latest": "1.5.5",
+  "build": 11,
+  "url": "https://github.com/fathur6/frontier-model-token-dashboard/releases/tag/v1.5.5",
+  "notes": "Set your own monthly report recipient in Settings, provider settings apply live, and the local iPhone widget is available."
 }

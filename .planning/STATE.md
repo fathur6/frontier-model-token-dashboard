@@ -115,9 +115,10 @@ None yet.
 | 261028-uuc | Fix provider settings not applying (duplicate instances, menu re-fit, refresh) | 2026-10-28 | Complete |
 | 261109-luw | Local iPhone Home Screen widget: authenticated read-only Mac companion + Scriptable widget | 2026-11-09 | Complete |
 | 261130-b1f | Configurable monthly report email recipient in Settings | 2026-11-30 | Complete |
+| 261130-rls | Prepare v1.5.5 release (bump, manifest, notes, DMG) | 2026-11-30 | Complete |
 
 ## Session Continuity
 
-Last session: 2026-11-30T00:05:00.000Z
-Stopped at: Completed quick task 261130-b1f configurable monthly report email recipient (Settings UI + UserDefaults + service wiring); committed 8f9b1f1, not pushed.
+Last session: 2026-11-30T07:20:00.000Z
+Stopped at: Prepared v1.5.5 (bump 11, version.json, release notes, DMG checksum) and quick task 261130-rls; nothing pushed, tagged, released or installed.
 Resume file: .planning/quick/261109-luw-local-iphone-usage-widget/261109-luw-SUMMARY.md
