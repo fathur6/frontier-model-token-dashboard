@@ -117,6 +117,7 @@ None yet.
 | 261130-b1f | Configurable monthly report email recipient in Settings | 2026-11-30 | Complete |
 | 261130-rls | Prepare v1.5.5 release (bump, manifest, notes, DMG) | 2026-11-30 | Complete |
 | 261130-cmb | Combined Usage & Quota popup (70% floating window, hover on lines and bars) | 2026-11-30 | Complete |
+| 261130-vis | Make the Monthly report email visible in Settings (tall window) | 2026-11-30 | Complete |
 
 ## Session Continuity
 

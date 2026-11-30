@@ -139,6 +139,15 @@ share one time window and pan together by drag or the footer arrows.
 
 See [docs/releases/v1.5.6.md](docs/releases/v1.5.6.md) for release notes.
 
+### v1.5.7: Monthly report email is visible
+
+The Settings window now opens tall enough (440 × 760) to show the whole
+**Monthly report** section — enable toggle, recipient field, and validation
+line — without scrolling, including for installs that had saved a shorter
+window.
+
+See [docs/releases/v1.5.7.md](docs/releases/v1.5.7.md) for release notes.
+
 ## Publishing a release
 
 1. Bump `CFBundleShortVersionString` / `CFBundleVersion` in

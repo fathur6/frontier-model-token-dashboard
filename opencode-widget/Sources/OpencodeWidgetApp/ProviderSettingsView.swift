@@ -67,7 +67,9 @@ struct ProviderSettingsView: View {
             }
             .padding(20)
         }
-        .frame(minWidth: 440, idealWidth: 440, maxWidth: 440, minHeight: 360, maxHeight: 640)
+        .frame(minWidth: 440, idealWidth: 440, maxWidth: 440, minHeight: 700, idealHeight: 760, maxHeight: 900)
+        .scrollIndicators(.visible)
+        .background(SettingsWindowSizer())
         // The app is an LSUIElement accessory, so the window can otherwise open
         // behind whatever app is frontmost and look like nothing happened.
         .onAppear { NSApp.activate(ignoringOtherApps: true) }
@@ -277,6 +279,27 @@ struct ProviderSettingsView: View {
             .red
         case .idle, .validating:
             .secondary
+        }
+    }
+}
+
+/// Grows the Settings window once it appears so the Monthly report section is
+/// visible even for users whose saved window frame predates this section.
+private struct SettingsWindowSizer: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView {
+        WindowSizerView()
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {}
+
+    private final class WindowSizerView: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard let window else { return }
+            let content = window.contentLayoutRect
+            guard content.height < 700 else { return }
+            window.setContentSize(NSSize(width: max(content.width, 440), height: 760))
+            window.center()
         }
     }
 }
