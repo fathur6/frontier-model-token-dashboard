@@ -37,5 +37,5 @@ date: 2026-11-30
 
 ## Not done
 
-- Publish: `version.json` still advertises 1.5.7, and no v1.5.8 tag/release
-  exists. Awaiting Aman's review of the placement.
+- Published together with the Settings work as **v1.5.9 (15)** on 2026-11-30:
+  https://github.com/fathur6/frontier-model-token-dashboard/releases/tag/v1.5.9

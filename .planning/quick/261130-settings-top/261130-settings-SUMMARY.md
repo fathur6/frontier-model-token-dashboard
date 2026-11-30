@@ -37,7 +37,10 @@ date: 2026-11-30
   SHA-256 `07c5475635f1ed1336e37a4fb2e4b69c3daac86f4a813b436263f8a409e8acdb`.
 - Installed 1.5.9 (15).
 
-## Not done
+## Published
 
-- Publish. `version.json` still advertises 1.5.7; 1.5.8 (popup anchoring) and
-  1.5.9 (Settings placement + persistence) are local only.
+- Released everything as **v1.5.9 (build 15)**:
+  https://github.com/fathur6/frontier-model-token-dashboard/releases/tag/v1.5.9
+- `main` pushed through `451ee2a`; tag `v1.5.9` pushed.
+- Manifest serves 1.5.9 / 15; downloaded asset checksum matches.
+- The installed 1.5.9 (15) matches the published DMG.

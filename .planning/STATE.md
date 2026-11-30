@@ -123,6 +123,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-11-30T19:45:00+0800
-Stopped at: Installed 1.5.9 (15) with Settings top-left 440×632 and a fixed monthly-report email persistence (fathur6@gmail.com saved); 1.5.8/1.5.9 not published yet.
+Last session: 2026-11-30T19:52:00+0800
+Stopped at: Published v1.5.9 (15) covering the anchored chart popup, top-left Settings and the persisted monthly-report email; installed 1.5.9 locally and verified the published asset checksum.
 Resume file: .planning/quick/261109-luw-local-iphone-usage-widget/261109-luw-SUMMARY.md
