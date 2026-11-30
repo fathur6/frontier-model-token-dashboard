@@ -5,24 +5,35 @@ import XCTest
 final class ChartDetailTests: XCTestCase {
     private let hour: TimeInterval = 3_600
 
-    func testWindowFrameAnchorsTopRightAndCapsSize() {
-        let visible = CGRect(x: 0, y: 48, width: 1_920, height: 1_157)
-        let frame = ChartDetailWindowLayout.frame(in: visible)
+    func testChartsSlideLeftAndAlignWithDashboard() throws {
+        let visible = CGRect(x: -1920, y: 48, width: 1920, height: 1157)
+        let dashboard = CGRect(x: -310, y: 480, width: 220, height: 700)
+        let preferredSize = ChartDetailWindowLayout.preferredSize(in: visible)
+        let frames = try XCTUnwrap(DashboardPanelLayout.dockedFrames(
+            dashboard: dashboard, visible: visible, preferredSize: preferredSize
+        ))
 
-        XCTAssertEqual(frame.width, 1_280)
-        XCTAssertEqual(frame.height, 700)
-        XCTAssertEqual(frame.maxX, visible.maxX - 12)
-        XCTAssertEqual(frame.maxY, visible.maxY - 8)
+        XCTAssertEqual(preferredSize, CGSize(width: 1280, height: 700))
+        XCTAssertEqual(frames.end.size, preferredSize)
+        XCTAssertEqual(frames.end.maxY, dashboard.maxY)
+        XCTAssertEqual(frames.end.maxX, dashboard.minX - DashboardPanelLayout.gap)
+        XCTAssertGreaterThan(frames.start.minX, frames.end.minX)
+        XCTAssertTrue(visible.contains(frames.end))
     }
 
-    func testWindowFrameUsesCompactFractionOnSmallerScreens() {
-        let visible = CGRect(x: 0, y: 25, width: 1_440, height: 875)
-        let frame = ChartDetailWindowLayout.frame(in: visible)
+    func testChartsFitAvailableLeftSpaceOnSmallerScreens() throws {
+        let visible = CGRect(x: 0, y: 25, width: 1000, height: 565)
+        let dashboard = CGRect(x: 705, y: 64, width: 220, height: 509)
+        let preferredSize = ChartDetailWindowLayout.preferredSize(in: visible)
+        let frames = try XCTUnwrap(DashboardPanelLayout.dockedFrames(
+            dashboard: dashboard, visible: visible, preferredSize: preferredSize
+        ))
 
-        XCTAssertEqual(frame.width, 1_037)
-        XCTAssertEqual(frame.height, 543)
-        XCTAssertEqual(frame.maxX, visible.maxX - 12)
-        XCTAssertEqual(frame.maxY, visible.maxY - 8)
+        XCTAssertEqual(preferredSize, CGSize(width: 760, height: 420))
+        XCTAssertLessThan(frames.end.width, preferredSize.width)
+        XCTAssertEqual(frames.end.maxX, dashboard.minX - DashboardPanelLayout.gap)
+        XCTAssertFalse(frames.end.intersects(dashboard))
+        XCTAssertTrue(visible.contains(frames.end))
     }
 
     func testClampedWindowEndStaysInsideHistory() {

@@ -17,7 +17,7 @@ enum DashboardPanelLayout {
         return CGRect(x: x, y: top - height, width: width, height: height)
     }
 
-    static func settingsFrames(dashboard: CGRect, visible: CGRect, preferredSize: CGSize)
+    static func dockedFrames(dashboard: CGRect, visible: CGRect, preferredSize: CGSize)
         -> (start: CGRect, end: CGRect)? {
         let left = dashboard.minX - visible.minX - edgeInset - gap
         let right = visible.maxX - dashboard.maxX - edgeInset - gap
@@ -43,7 +43,15 @@ final class DashboardPanels: NSObject, NSWindowDelegate {
     private let dashboardContent: NSHostingView<MenuContent>
     private let scroll: NSScrollView
     private let makeSettings: () -> ProviderSettingsView
-    private var settings: DashboardPanel?
+    private enum DockedContent { case settings, charts }
+
+    private struct DockedPanel {
+        let content: DockedContent
+        let window: DashboardPanel
+        var resizedSize: CGSize?
+    }
+
+    private var docked: DockedPanel?
     private var localMonitor: Any?
     private var outsideMonitor: Any?
 
@@ -91,32 +99,52 @@ final class DashboardPanels: NSObject, NSWindowDelegate {
     }
 
     func toggleSettings() {
-        if settings?.isVisible == true {
-            settings?.close()
-            return
+        if let docked, docked.content == .settings {
+            docked.window.close()
+        } else {
+            show(.settings)
         }
-        showSettings()
     }
 
-    func showSettings() {
-        guard dashboard.isVisible || showDashboard() else { return }
-        guard let visible = anchor?.window?.screen?.visibleFrame else { return }
-        if let settings, settings.isVisible {
-            settings.makeKeyAndOrderFront(nil)
+    func showSettings() { show(.settings) }
+
+    func showCharts() { show(.charts) }
+
+    private func show(_ content: DockedContent) {
+        guard dashboard.isVisible || showDashboard(),
+              let visible = anchor?.window?.screen?.visibleFrame else { return }
+        if let docked, docked.content == content {
+            docked.window.makeKeyAndOrderFront(nil)
             return
         }
 
-        let panel = DashboardPanel(contentRect: CGRect(origin: .zero, size: DashboardPanelLayout.settingsContentSize),
-                                   styleMask: [.titled, .closable, .nonactivatingPanel], backing: .buffered, defer: false)
-        panel.title = "Frontier Model Token Dashboard Settings"
+        var style: NSWindow.StyleMask = [.titled, .closable, .nonactivatingPanel]
+        if content == .charts { style.insert(.resizable) }
+        let panel = DashboardPanel(contentRect: .zero, styleMask: style, backing: .buffered, defer: false)
         panel.isMovable = false
         panel.delegate = self
         configure(panel)
-        let host = NSHostingView(rootView: makeSettings())
-        host.sizingOptions = []
+
+        let host: NSView
+        switch content {
+        case .settings:
+            panel.title = "Frontier Model Token Dashboard Settings"
+            let settingsHost = NSHostingView(rootView: makeSettings())
+            settingsHost.sizingOptions = []
+            host = settingsHost
+        case .charts:
+            panel.title = "Usage & Quota"
+            let chartHost = NSHostingView(rootView: ChartDetailView(onClose: { [weak panel] in panel?.close() }))
+            chartHost.sizingOptions = []
+            host = chartHost
+        }
         panel.contentView = host
-        guard let frames = settingsFrames(for: panel, visible: visible) else { return }
-        settings = panel
+
+        let next = DockedPanel(content: content, window: panel)
+        guard let frames = dockedFrames(for: next, visible: visible) else { return }
+        docked?.window.close()
+        docked = next
+        updateChartMinimumSize(next, frame: frames.end)
 
         let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         panel.setFrame(reduceMotion ? frames.end : frames.start, display: false)
@@ -133,16 +161,17 @@ final class DashboardPanels: NSObject, NSWindowDelegate {
     }
 
     func relayout() {
-        guard dashboard.isVisible, let visible = resizeDashboard(), let settings, settings.isVisible,
-              let frames = settingsFrames(for: settings, visible: visible) else { return }
-        if frames.end != settings.frame {
-            settings.setFrame(frames.end, display: true)
+        guard dashboard.isVisible, let visible = resizeDashboard(), let docked,
+              let frames = dockedFrames(for: docked, visible: visible) else { return }
+        if frames.end != docked.window.frame {
+            updateChartMinimumSize(docked, frame: frames.end)
+            docked.window.setFrame(frames.end, display: true)
         }
     }
 
     func dismiss() {
         dashboard.orderOut(nil)
-        settings?.close()
+        docked?.window.close()
         anchor?.state = .off
         if let localMonitor { NSEvent.removeMonitor(localMonitor) }
         if let outsideMonitor { NSEvent.removeMonitor(outsideMonitor) }
@@ -151,9 +180,15 @@ final class DashboardPanels: NSObject, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
-        guard (notification.object as? NSWindow) === settings else { return }
-        settings = nil
+        guard (notification.object as? NSWindow) === docked?.window else { return }
+        docked = nil
         if dashboard.isVisible { dashboard.makeKey() }
+    }
+
+    func windowDidEndLiveResize(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow, window === docked?.window else { return }
+        docked?.resizedSize = window.frame.size
+        relayout()
     }
 
     @discardableResult
@@ -183,9 +218,24 @@ final class DashboardPanels: NSObject, NSWindowDelegate {
         return visible
     }
 
-    private func settingsFrames(for panel: NSWindow, visible: CGRect) -> (start: CGRect, end: CGRect)? {
-        let preferredFrame = panel.frameRect(forContentRect: CGRect(origin: .zero, size: DashboardPanelLayout.settingsContentSize))
-        return DashboardPanelLayout.settingsFrames(dashboard: dashboard.frame, visible: visible, preferredSize: preferredFrame.size)
+    private func dockedFrames(for panel: DockedPanel, visible: CGRect) -> (start: CGRect, end: CGRect)? {
+        let preferredSize: CGSize
+        switch panel.content {
+        case .settings:
+            let content = CGRect(origin: .zero, size: DashboardPanelLayout.settingsContentSize)
+            preferredSize = panel.window.frameRect(forContentRect: content).size
+        case .charts:
+            preferredSize = panel.resizedSize ?? ChartDetailWindowLayout.preferredSize(in: visible)
+        }
+        return DashboardPanelLayout.dockedFrames(dashboard: dashboard.frame, visible: visible, preferredSize: preferredSize)
+    }
+
+    private func updateChartMinimumSize(_ panel: DockedPanel, frame: CGRect) {
+        guard panel.content == .charts else { return }
+        panel.window.minSize = NSSize(
+            width: min(ChartDetailWindowLayout.minimumWidth, frame.width),
+            height: min(ChartDetailWindowLayout.minimumHeight, frame.height)
+        )
     }
 
     private func configure(_ panel: NSPanel) {
@@ -199,13 +249,13 @@ final class DashboardPanels: NSObject, NSWindowDelegate {
         let clicks: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
         localMonitor = NSEvent.addLocalMonitorForEvents(matching: [clicks, .keyDown]) { [weak self] event in
             guard let self else { return event }
-            let inSettings = settings != nil && event.window === settings
+            let inDockedPanel = docked != nil && event.window === docked?.window
             if event.type == .keyDown {
-                guard event.keyCode == 53, event.window === dashboard || inSettings else { return event }
-                if let settings, settings.isVisible { settings.close() } else { dismiss() }
+                guard event.keyCode == 53, event.window === dashboard || inDockedPanel else { return event }
+                if let docked { docked.window.close() } else { dismiss() }
                 return nil
             }
-            if event.window !== dashboard && !inSettings && event.window !== anchor?.window {
+            if event.window !== dashboard && !inDockedPanel && event.window !== anchor?.window {
                 dismiss()
             }
             return event

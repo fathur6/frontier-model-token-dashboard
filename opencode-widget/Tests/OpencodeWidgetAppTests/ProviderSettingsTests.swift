@@ -13,7 +13,7 @@ final class ProviderSettingsTests: XCTestCase {
         let visible = CGRect(x: -1920, y: 40, width: 1920, height: 1010)
         let anchor = CGRect(x: -380, y: 1050, width: 30, height: 28)
         let dashboard = DashboardPanelLayout.dashboardFrame(anchor: anchor, visible: visible, height: 700)
-        let frames = try XCTUnwrap(DashboardPanelLayout.settingsFrames(
+        let frames = try XCTUnwrap(DashboardPanelLayout.dockedFrames(
             dashboard: dashboard, visible: visible, preferredSize: CGSize(width: 440, height: 632)
         ))
 
@@ -29,7 +29,7 @@ final class ProviderSettingsTests: XCTestCase {
         let visible = CGRect(x: 0, y: 0, width: 550, height: 450)
         let anchor = CGRect(x: 40, y: 450, width: 30, height: 28)
         let dashboard = DashboardPanelLayout.dashboardFrame(anchor: anchor, visible: visible, height: 700)
-        let frames = try XCTUnwrap(DashboardPanelLayout.settingsFrames(
+        let frames = try XCTUnwrap(DashboardPanelLayout.dockedFrames(
             dashboard: dashboard, visible: visible, preferredSize: CGSize(width: 440, height: 632)
         ))
 

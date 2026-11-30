@@ -162,10 +162,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 preferences: preferences,
                 onRefresh: { [weak self] in self?.refreshData() },
                 onSettings: { [weak self] in self?.panels?.toggleSettings() },
-                onOpenCharts: { [weak self] in
-                    self?.panels?.dismiss()
-                    ChartDetailWindowController.shared.show()
-                }
+                onOpenCharts: { [weak self] in self?.panels?.showCharts() }
             ),
             makeSettings: { [weak self] in
                 ProviderSettingsView(preferences: preferences, onCredentialsChanged: { [weak self] in

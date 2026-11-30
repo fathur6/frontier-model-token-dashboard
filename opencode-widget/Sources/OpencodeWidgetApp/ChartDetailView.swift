@@ -180,9 +180,19 @@ struct ChartDetailView: View {
             if isEmpty {
                 emptyState
             } else {
-                HStack(spacing: 14) {
-                    quotaCard
-                    usageCard
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 14) {
+                        quotaCard
+                        usageCard
+                    }
+                    .frame(minWidth: 680)
+
+                    ScrollView {
+                        VStack(spacing: 14) {
+                            quotaCard.frame(height: 230)
+                            usageCard.frame(height: 230)
+                        }
+                    }
                 }
             }
 
