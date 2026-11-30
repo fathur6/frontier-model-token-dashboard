@@ -120,6 +120,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-11-30T15:35:00+0800
-Stopped at: Built and installed v1.5.6 (12) with the combined Usage & Quota popup; committed locally, not pushed or released.
+Last session: 2026-11-30T15:38:00+0800
+Stopped at: Published v1.5.6 (push main, tag, GitHub release with DMG) and installed 1.5.6 (12) locally; published asset checksum verified; monthly report recipient still needs to be entered in Settings.
 Resume file: .planning/quick/261109-luw-local-iphone-usage-widget/261109-luw-SUMMARY.md

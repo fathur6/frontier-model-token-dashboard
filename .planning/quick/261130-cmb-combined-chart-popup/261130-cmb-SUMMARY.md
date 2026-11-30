@@ -39,7 +39,11 @@ date: 2026-11-30
 - Installed over `/Applications`; previous 1.5.5 bundle backed up at
   `/tmp/OpencodeWidgetApp-1.5.5-backup.app`.
 
-## Not done
+## Published
 
-- Push, tag `v1.5.6` and GitHub release. `version.json` advertises 1.5.6 only in
-  the local commit; origin still serves 1.5.5 until Aman approves publishing.
+- Pushed `main` (`fc198f8..0caf248`) and tag `v1.5.6`.
+- GitHub release published:
+  https://github.com/fathur6/frontier-model-token-dashboard/releases/tag/v1.5.6
+- Manifest on `main` serves 1.5.6 / 12; release page returns HTTP 200.
+- Downloaded the published DMG and verified SHA-256 matches the local artifact.
+- Installed build (1.5.6 / 12) is the same source as the published DMG.
