@@ -11,6 +11,7 @@
 		01F77A1B1F071BE48193AF5A /* UsageHistoryFetcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F719CE050DFA461FB66FEC8 /* UsageHistoryFetcher.swift */; };
 		241926188A6E505F83C4EE7B /* DeepSeekRemainingChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD25B4F10876E303DB626E74 /* DeepSeekRemainingChart.swift */; };
 		2814AD6449D70940E5723C67 /* LocalUsageReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D0ABDAF1F59704DDB61FB59 /* LocalUsageReader.swift */; };
+		329E71CD87E57EDE3A994D12 /* ChartDetailWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6859BA2E3A3EEBBA650CC20 /* ChartDetailWindow.swift */; };
 		34564DE4759F053D255EE581 /* ProviderSetupCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59B74185897351685BDB9AAC /* ProviderSetupCoordinator.swift */; };
 		4F7BE9F4689252E46690542A /* ChartWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = D49D22C70D4C9FA58866CDF4 /* ChartWindow.swift */; };
 		50C28DE96439325DE5198B94 /* ProviderSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 059695BD00AB2842E9B8F099 /* ProviderSettingsView.swift */; };
@@ -35,6 +36,7 @@
 		ECD91F02771108FFFEA5C94C /* MonthlyReportPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05E40AF65E6E0DADFC4604FF /* MonthlyReportPreferences.swift */; };
 		EFDA1C3B50622DE2F12DE4BD /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = 12DC161720455DF4EC7AA3EF /* AppIcon.icns */; };
 		F107D2E927D2FD958357A57B /* DataFetcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 711320B0D3258720311ED9F3 /* DataFetcher.swift */; };
+		F4AB8B8A842033F5D2BF7BE2 /* ChartDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20931DCA46344CDCD8BC098A /* ChartDetailView.swift */; };
 		FE3F6BC76E910466ECFE4FFA /* QuotaLedger.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD4DC223767B496CBC536074 /* QuotaLedger.swift */; };
 /* End PBXBuildFile section */
 
@@ -46,6 +48,7 @@
 		12DC161720455DF4EC7AA3EF /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
 		19E8F206D00F9FF5F8046316 /* QuotaResetBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuotaResetBar.swift; sourceTree = "<group>"; };
 		1D0425B2060EF56D0B385252 /* QuotaMonthlyReporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuotaMonthlyReporter.swift; sourceTree = "<group>"; };
+		20931DCA46344CDCD8BC098A /* ChartDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartDetailView.swift; sourceTree = "<group>"; };
 		219662771A29BCB469AD2543 /* DeepSeekUsageCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepSeekUsageCollector.swift; sourceTree = "<group>"; };
 		2F186BCE7084D37E7240C12B /* ProviderCredentialStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProviderCredentialStore.swift; sourceTree = "<group>"; };
 		300669BA592C39DEFFEB416B /* UpdateChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateChecker.swift; sourceTree = "<group>"; };
@@ -65,6 +68,7 @@
 		D49D22C70D4C9FA58866CDF4 /* ChartWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartWindow.swift; sourceTree = "<group>"; };
 		D650BB94EC0BBFC2C7DB3D2A /* QuotaSnapshotRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuotaSnapshotRow.swift; sourceTree = "<group>"; };
 		D8D98E2BDD07CB050712D068 /* OpencodeWidgetApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpencodeWidgetApp.swift; sourceTree = "<group>"; };
+		E6859BA2E3A3EEBBA650CC20 /* ChartDetailWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartDetailWindow.swift; sourceTree = "<group>"; };
 		E9B7995413873DCF4CA08B8E /* LocalUsage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalUsage.swift; sourceTree = "<group>"; };
 		FB7182CD74F3EC0F509DD489 /* OpencodeWidgetApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OpencodeWidgetApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		FC128F7F9E1CBA252DDF54E4 /* OpenAIQuotaFetcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenAIQuotaFetcher.swift; sourceTree = "<group>"; };
@@ -76,6 +80,8 @@
 		842ADB143402320F43C0FD57 /* OpencodeWidgetApp */ = {
 			isa = PBXGroup;
 			children = (
+				20931DCA46344CDCD8BC098A /* ChartDetailView.swift */,
+				E6859BA2E3A3EEBBA650CC20 /* ChartDetailWindow.swift */,
 				D49D22C70D4C9FA58866CDF4 /* ChartWindow.swift */,
 				711320B0D3258720311ED9F3 /* DataFetcher.swift */,
 				BD25B4F10876E303DB626E74 /* DeepSeekRemainingChart.swift */,
@@ -233,6 +239,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				80E136D28F9E4EA3EFBD33ED /* AuthReader.swift in Sources */,
+				F4AB8B8A842033F5D2BF7BE2 /* ChartDetailView.swift in Sources */,
+				329E71CD87E57EDE3A994D12 /* ChartDetailWindow.swift in Sources */,
 				4F7BE9F4689252E46690542A /* ChartWindow.swift in Sources */,
 				F107D2E927D2FD958357A57B /* DataFetcher.swift in Sources */,
 				D3C4003C82352CDD5F4E476D /* DataStore.swift in Sources */,
@@ -391,13 +399,13 @@
 				CODE_SIGN_ENTITLEMENTS = OpencodeWidgetApp/Entitlements.plist;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				INFOPLIST_FILE = OpencodeWidgetApp/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.5.5;
+				MARKETING_VERSION = 1.5.6;
 				PRODUCT_BUNDLE_IDENTIFIER = com.opencode.widget.app;
 				SDKROOT = macosx;
 			};
@@ -410,13 +418,13 @@
 				CODE_SIGN_ENTITLEMENTS = OpencodeWidgetApp/Entitlements.plist;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				INFOPLIST_FILE = OpencodeWidgetApp/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.5.5;
+				MARKETING_VERSION = 1.5.6;
 				PRODUCT_BUNDLE_IDENTIFIER = com.opencode.widget.app;
 				SDKROOT = macosx;
 			};

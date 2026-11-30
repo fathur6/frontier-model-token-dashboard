@@ -73,6 +73,7 @@ struct UsageHistoryChartProjection: Equatable, Sendable {
 struct UsageHistoryChart: View {
     let buckets: [HourlyUsageBucket]
     let xDomain: ClosedRange<Date>
+    var showsExpandHint = false
 
     private var projection: UsageHistoryChartProjection {
         UsageHistoryChartProjection(buckets: buckets, xDomain: xDomain)
@@ -87,6 +88,11 @@ struct UsageHistoryChart: View {
                 Spacer(minLength: 4)
                 legend(name: "DeepSeek", color: .blue)
                 legend(name: "OpenAI", color: .green)
+                if showsExpandHint {
+                    Image(systemName: "arrow.up.left.and.arrow.down.right")
+                        .font(.system(size: 8, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                }
             }
 
             Chart(projection.series, id: \.provider) { series in

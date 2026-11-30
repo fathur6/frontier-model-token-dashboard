@@ -116,9 +116,10 @@ None yet.
 | 261109-luw | Local iPhone Home Screen widget: authenticated read-only Mac companion + Scriptable widget | 2026-11-09 | Complete |
 | 261130-b1f | Configurable monthly report email recipient in Settings | 2026-11-30 | Complete |
 | 261130-rls | Prepare v1.5.5 release (bump, manifest, notes, DMG) | 2026-11-30 | Complete |
+| 261130-cmb | Combined Usage & Quota popup (70% floating window, hover on lines and bars) | 2026-11-30 | Complete |
 
 ## Session Continuity
 
-Last session: 2026-11-30T15:22:00+0800
-Stopped at: Published v1.5.5 (pushed main, tag, GitHub release with DMG) and installed 1.5.5 (11) over /Applications; published asset checksum verified; monthly report recipient still needs to be entered in Settings.
+Last session: 2026-11-30T15:35:00+0800
+Stopped at: Built and installed v1.5.6 (12) with the combined Usage & Quota popup; committed locally, not pushed or released.
 Resume file: .planning/quick/261109-luw-local-iphone-usage-widget/261109-luw-SUMMARY.md

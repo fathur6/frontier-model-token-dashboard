@@ -17,6 +17,7 @@ macOS menu bar app that tracks DeepSeek, MiniMax and ChatGPT Plus usage in one p
 - DeepSeek remaining history: a 168-hour view with up to 30 days of local hourly snapshots. Green bars are top-ups, gray bars are balance reductions, and left/right controls move both charts together by one day.
 - Remaining Quota: a scrollable 168-hour view with up to 30 days of local hourly snapshots. Blue is the DeepSeek balance in USD (left axis); green is the OpenAI remaining percent (right axis, 0/50/100%).
 - Durable 12-month ledger: every hourly quota snapshot is stored in a local SQLite database and survives app rebuilds and restarts. The Quota chart history is seeded from this ledger each refresh.
+- Click-to-expand charts: pressing either chart opens a floating window at 70% of the screen with Quota on the left and Usage on the right. Hovering a line marks the point and shows its values; hovering a consumption bar highlights it and reports its token count.
 - Month-end report: on the last calendar day of each month, a summary plus the month's snapshot data is emailed and archived locally. The recipient is configured in **Settings → Monthly report**; no email is sent until a valid address is entered.
 - Optional local iPhone Home Screen widget: a separate read-only companion serves an authenticated HTTPS projection of the existing cache to Scriptable. The dashboard itself is unchanged and no provider credentials reach the phone. An opt-in hourly iCloud snapshot keeps the widget updating away from home. See [docs/local-widget/README.md](docs/local-widget/README.md).
 
@@ -127,6 +128,16 @@ anymore. Provider settings also apply to the live menu immediately, and the
 opt-in local iPhone widget (companion API + Scriptable) ships in this release.
 
 See [docs/releases/v1.5.5.md](docs/releases/v1.5.5.md) for release notes.
+
+### v1.5.6: Usage & Quota popup
+
+Clicking either chart card opens one large floating window: **Quota on the
+left, Usage on the right**, at 70% of the screen. Hovering a line draws a
+crosshair and marks each series with its hour and values; hovering a
+consumption bar highlights the bar and reports its token total. Both charts
+share one time window and pan together by drag or the footer arrows.
+
+See [docs/releases/v1.5.6.md](docs/releases/v1.5.6.md) for release notes.
 
 ## Publishing a release
 

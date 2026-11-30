@@ -81,6 +81,7 @@ struct RemainingQuotaChart: View {
     let openAISnapshots: [OpenAIQuotaSnapshot]
     let hourlyUsage: [HourlyUsageBucket]
     let xDomain: ClosedRange<Date>
+    var showsExpandHint = false
 
     private var projection: RemainingQuotaChartProjection {
         RemainingQuotaChartProjection(
@@ -104,6 +105,11 @@ struct RemainingQuotaChart: View {
                 Spacer(minLength: 4)
                 legend(name: "DeepSeek", color: .blue)
                 legend(name: "OpenAI", color: .green)
+                if showsExpandHint {
+                    Image(systemName: "arrow.up.left.and.arrow.down.right")
+                        .font(.system(size: 8, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                }
             }
 
             if deepseekSnapshots.isEmpty && openAISnapshots.isEmpty {

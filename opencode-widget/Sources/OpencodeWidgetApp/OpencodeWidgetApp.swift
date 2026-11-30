@@ -159,6 +159,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         menu.addItem(item)
         statusItem.menu = menu
+        ChartDetailWindowController.shared.statusMenu = menu
         statusItem.button?.sendAction(on: .leftMouseDown)
         statusItem.button?.target = nil
         statusItem.button?.action = nil
@@ -354,9 +355,16 @@ struct MenuContent: View {
             .padding(.horizontal, 12)
             .padding(.top, 8)
 
-            UsageHistoryChart(buckets: usageBuckets, xDomain: chartRange)
-                .padding(.horizontal, 12)
-                .padding(.top, 4)
+            Button {
+                ChartDetailWindowController.shared.scheduleShow()
+            } label: {
+                UsageHistoryChart(buckets: usageBuckets, xDomain: chartRange, showsExpandHint: true)
+            }
+            .buttonStyle(.plain)
+            .contentShape(Rectangle())
+            .help("Click to open the large Usage + Quota charts")
+            .padding(.horizontal, 12)
+            .padding(.top, 4)
 
             if let warning = menuState.usageHistoryWarning {
                 Text(warning).font(.caption2).foregroundStyle(.secondary)
@@ -385,14 +393,22 @@ struct MenuContent: View {
                 .help(update.notes.isEmpty ? "Open the release page" : update.notes)
             }
 
-            RemainingQuotaChart(
-                deepseekSnapshots: balanceSnapshots,
-                openAISnapshots: openAISnapshots,
-                hourlyUsage: usageBuckets,
-                xDomain: chartRange
-            )
-                .padding(.horizontal, 12)
-                .padding(.top, 8)
+            Button {
+                ChartDetailWindowController.shared.scheduleShow()
+            } label: {
+                RemainingQuotaChart(
+                    deepseekSnapshots: balanceSnapshots,
+                    openAISnapshots: openAISnapshots,
+                    hourlyUsage: usageBuckets,
+                    xDomain: chartRange,
+                    showsExpandHint: true
+                )
+            }
+            .buttonStyle(.plain)
+            .contentShape(Rectangle())
+            .help("Click to open the large Usage + Quota charts")
+            .padding(.horizontal, 12)
+            .padding(.top, 8)
 
             Divider().padding(.vertical, 8)
 
