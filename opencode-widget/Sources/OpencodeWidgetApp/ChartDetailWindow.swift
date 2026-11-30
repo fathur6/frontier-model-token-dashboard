@@ -4,19 +4,29 @@ import SwiftUI
 /// Pure layout math for the floating chart window. Kept free of window state so
 /// the 70% screen rule and the pan clamp can be tested without a running app.
 enum ChartDetailWindowLayout {
-    static let screenFraction: CGFloat = 0.7
+    /// Compact overlay anchored under the status item rather than a full-screen
+    /// centred window, so it sits beside the menu bar and over the active app.
+    static let maxWidth: CGFloat = 1_280
+    static let maxHeight: CGFloat = 700
+    static let minimumWidth: CGFloat = 760
+    static let minimumHeight: CGFloat = 420
+    static let edgeMargin: CGFloat = 12
     /// One week of history fills the popup; older hours are reached by panning.
     static let visibleHours: Double = 168
     static var visibleDomainSeconds: TimeInterval { visibleHours * 3_600 }
 
-    /// Centred rectangle covering `fraction` of the supplied visible frame.
-    static func frame(in visibleFrame: CGRect, fraction: CGFloat = screenFraction) -> CGRect {
-        let clamped = min(1, max(0.1, fraction.isFinite ? fraction : screenFraction))
-        let width = (visibleFrame.width * clamped).rounded()
-        let height = (visibleFrame.height * clamped).rounded()
+    /// Top-right anchored rectangle: its right edge sits near the status item and
+    /// its top edge just under the menu bar, capped to a compact size.
+    static func frame(in visibleFrame: CGRect) -> CGRect {
+        let availableWidth = max(minimumWidth, visibleFrame.width - edgeMargin * 2)
+        let availableHeight = max(minimumHeight, visibleFrame.height - edgeMargin * 2)
+        let preferredWidth = max(minimumWidth, (visibleFrame.width * 0.72).rounded())
+        let preferredHeight = max(minimumHeight, (visibleFrame.height * 0.62).rounded())
+        let width = min(maxWidth, availableWidth, preferredWidth)
+        let height = min(maxHeight, availableHeight, preferredHeight)
         return CGRect(
-            x: visibleFrame.midX - width / 2,
-            y: visibleFrame.midY - height / 2,
+            x: visibleFrame.maxX - edgeMargin - width,
+            y: visibleFrame.maxY - 8 - height,
             width: width,
             height: height
         )

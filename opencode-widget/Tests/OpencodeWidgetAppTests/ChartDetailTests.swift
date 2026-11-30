@@ -5,20 +5,24 @@ import XCTest
 final class ChartDetailTests: XCTestCase {
     private let hour: TimeInterval = 3_600
 
-    func testWindowFrameCoversSeventyPercentAndIsCentred() {
+    func testWindowFrameAnchorsTopRightAndCapsSize() {
+        let visible = CGRect(x: 0, y: 48, width: 1_920, height: 1_157)
+        let frame = ChartDetailWindowLayout.frame(in: visible)
+
+        XCTAssertEqual(frame.width, 1_280)
+        XCTAssertEqual(frame.height, 700)
+        XCTAssertEqual(frame.maxX, visible.maxX - 12)
+        XCTAssertEqual(frame.maxY, visible.maxY - 8)
+    }
+
+    func testWindowFrameUsesCompactFractionOnSmallerScreens() {
         let visible = CGRect(x: 0, y: 25, width: 1_440, height: 875)
         let frame = ChartDetailWindowLayout.frame(in: visible)
 
-        XCTAssertEqual(frame.width, 1_008)
-        XCTAssertEqual(frame.height, 613)
-        XCTAssertEqual(frame.midX, visible.midX)
-        XCTAssertEqual(frame.midY, visible.midY)
-    }
-
-    func testWindowFrameClampsFraction() {
-        let visible = CGRect(x: 0, y: 0, width: 1_000, height: 1_000)
-        XCTAssertEqual(ChartDetailWindowLayout.frame(in: visible, fraction: 2).width, 1_000)
-        XCTAssertEqual(ChartDetailWindowLayout.frame(in: visible, fraction: .nan).width, 700)
+        XCTAssertEqual(frame.width, 1_037)
+        XCTAssertEqual(frame.height, 543)
+        XCTAssertEqual(frame.maxX, visible.maxX - 12)
+        XCTAssertEqual(frame.maxY, visible.maxY - 8)
     }
 
     func testClampedWindowEndStaysInsideHistory() {
