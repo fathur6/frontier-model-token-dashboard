@@ -46,21 +46,7 @@ final class ChartDetailWindowController {
     static let shared = ChartDetailWindowController()
 
     private var panel: NSPanel?
-    /// The status-item menu currently hosting the chart cards. Closing it first
-    /// keeps menu tracking from holding key focus away from the detail panel.
-    weak var statusMenu: NSMenu?
-
     private init() {}
-
-    /// Called from a button inside the status-item menu. The short delay lets the
-    /// menu finish tracking and close before the panel takes key focus.
-    func scheduleShow() {
-        Task { @MainActor [weak self] in
-            self?.statusMenu?.cancelTracking()
-            try? await Task.sleep(nanoseconds: 150_000_000)
-            self?.show()
-        }
-    }
 
     func show() {
         let panel = self.panel ?? makePanel()

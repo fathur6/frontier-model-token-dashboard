@@ -22,6 +22,7 @@
 		75040126C34521ADF64424E2 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D411F9C4A2DCADC9505ECCB /* Models.swift */; };
 		77208FF5C1484172434F8650 /* DeepSeekUsageCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 219662771A29BCB469AD2543 /* DeepSeekUsageCollector.swift */; };
 		7B4D1F46BEC7BD1429639AFB /* OpenAIUsageCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F26C5214DD65B6A022CB5E /* OpenAIUsageCollector.swift */; };
+		7D2E9EF1F78F6E4F03621096 /* DashboardPanels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AC2FD74C456F10F6DF32BF2 /* DashboardPanels.swift */; };
 		80E136D28F9E4EA3EFBD33ED /* AuthReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F74B560C20096D25F2577DB /* AuthReader.swift */; };
 		84351CF63C07C3F339734BE3 /* OpencodeWidgetApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8D98E2BDD07CB050712D068 /* OpencodeWidgetApp.swift */; };
 		8EFBBB6AB74D674F77C06142 /* QuotaResetBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19E8F206D00F9FF5F8046316 /* QuotaResetBar.swift */; };
@@ -52,6 +53,7 @@
 		219662771A29BCB469AD2543 /* DeepSeekUsageCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepSeekUsageCollector.swift; sourceTree = "<group>"; };
 		2F186BCE7084D37E7240C12B /* ProviderCredentialStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProviderCredentialStore.swift; sourceTree = "<group>"; };
 		300669BA592C39DEFFEB416B /* UpdateChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateChecker.swift; sourceTree = "<group>"; };
+		3AC2FD74C456F10F6DF32BF2 /* DashboardPanels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardPanels.swift; sourceTree = "<group>"; };
 		51F49427C2E704920BB39BC6 /* Resources */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Resources; path = OpencodeWidgetApp/Resources; sourceTree = SOURCE_ROOT; };
 		59B74185897351685BDB9AAC /* ProviderSetupCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProviderSetupCoordinator.swift; sourceTree = "<group>"; };
 		5D411F9C4A2DCADC9505ECCB /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
@@ -83,6 +85,7 @@
 				20931DCA46344CDCD8BC098A /* ChartDetailView.swift */,
 				E6859BA2E3A3EEBBA650CC20 /* ChartDetailWindow.swift */,
 				D49D22C70D4C9FA58866CDF4 /* ChartWindow.swift */,
+				3AC2FD74C456F10F6DF32BF2 /* DashboardPanels.swift */,
 				711320B0D3258720311ED9F3 /* DataFetcher.swift */,
 				BD25B4F10876E303DB626E74 /* DeepSeekRemainingChart.swift */,
 				219662771A29BCB469AD2543 /* DeepSeekUsageCollector.swift */,
@@ -242,6 +245,7 @@
 				F4AB8B8A842033F5D2BF7BE2 /* ChartDetailView.swift in Sources */,
 				329E71CD87E57EDE3A994D12 /* ChartDetailWindow.swift in Sources */,
 				4F7BE9F4689252E46690542A /* ChartWindow.swift in Sources */,
+				7D2E9EF1F78F6E4F03621096 /* DashboardPanels.swift in Sources */,
 				F107D2E927D2FD958357A57B /* DataFetcher.swift in Sources */,
 				D3C4003C82352CDD5F4E476D /* DataStore.swift in Sources */,
 				241926188A6E505F83C4EE7B /* DeepSeekRemainingChart.swift in Sources */,

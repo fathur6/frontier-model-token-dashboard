@@ -67,12 +67,9 @@ struct ProviderSettingsView: View {
             }
             .padding(20)
         }
-        .frame(minWidth: 440, idealWidth: 440, maxWidth: 440, minHeight: 600, idealHeight: 600, maxHeight: 900)
+        .frame(idealWidth: DashboardPanelLayout.settingsContentSize.width,
+               idealHeight: DashboardPanelLayout.settingsContentSize.height)
         .scrollIndicators(.visible)
-        .background(SettingsWindowSizer())
-        // The app is an LSUIElement accessory, so the window can otherwise open
-        // behind whatever app is frontmost and look like nothing happened.
-        .onAppear { NSApp.activate(ignoringOtherApps: true) }
         .task { await coordinator.loadStoredStatuses() }
     }
 
@@ -282,56 +279,6 @@ struct ProviderSettingsView: View {
             .red
         case .idle, .validating:
             .secondary
-        }
-    }
-}
-
-/// Grows the Settings window once it appears so the Monthly report section is
-/// visible, and anchors it under the menu bar instead of the saved low position.
-private struct SettingsWindowSizer: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSView {
-        WindowSizerView()
-    }
-
-    func updateNSView(_ nsView: NSView, context: Context) {}
-
-    private final class WindowSizerView: NSView {
-        private var didPosition = false
-
-        override func viewWillMove(toWindow newWindow: NSWindow?) {
-            super.viewWillMove(toWindow: newWindow)
-            if newWindow == nil { didPosition = false }
-        }
-
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            guard !didPosition, let window else { return }
-            didPosition = true
-            // Run after the Settings scene restores its saved frame; otherwise the
-            // restoration overwrites the placement applied here.
-            DispatchQueue.main.async { [weak self, weak window] in
-                guard let self, let window else { return }
-                self.place(window)
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self, weak window] in
-                    guard let self, let window else { return }
-                    self.place(window)
-                }
-            }
-        }
-
-        private func place(_ window: NSWindow) {
-            let mouse = NSEvent.mouseLocation
-            let screen = NSScreen.screens.first { $0.frame.contains(mouse) } ?? window.screen
-            let visible = screen?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1_440, height: 900)
-            let width = min(440, visible.width - 24)
-            let height = min(600, visible.height - 24)
-            window.setContentSize(NSSize(width: width, height: height))
-
-            // Top-left of the visible frame, 8 pt under the menu bar.
-            var frame = window.frame
-            frame.origin.x = visible.minX + 16
-            frame.origin.y = visible.maxY - 8 - frame.height
-            window.setFrame(frame, display: true)
         }
     }
 }
