@@ -11,7 +11,7 @@ final class QuotaLedgerServiceTests: XCTestCase {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         let service = QuotaLedgerService(ledgerPath: dir.appendingPathComponent("quota.db").path, now: { now }, hourlyTotals: { nil }, deepseekHourlyTotals: { nil })
         let quota = OpenAIQuota(fiveHourRemainingPercent: 80, fiveHourResetDate: now.addingTimeInterval(18000))
-        let cache = WidgetCache(openAIQuota: quota)
+        let cache = WidgetCache(lastUpdated: now, openAIQuota: quota, openAIFiveHourObservedAt: now)
         service.recordRefresh(cache: cache)
         let row = try XCTUnwrap(service.ledger.recentSnapshots(limit: 1).first)
         XCTAssertEqual(row.fiveHourRemainingPercent, 80)
@@ -23,9 +23,34 @@ final class QuotaLedgerServiceTests: XCTestCase {
         XCTAssertTrue(seeded.openAIQuotaHistory.isEmpty)
 
         let both = OpenAIQuota(remainingPercent: 40, resetDate: now.addingTimeInterval(604800), fiveHourRemainingPercent: 60, fiveHourResetDate: now.addingTimeInterval(9000))
-        service.recordRefresh(cache: WidgetCache(openAIQuota: both))
+        service.recordRefresh(cache: WidgetCache(
+            lastUpdated: now, openAIQuota: both, openAIWeeklyObservedAt: now, openAIFiveHourObservedAt: now
+        ))
         XCTAssertEqual(service.seededCache(from: WidgetCache(openAIQuota: both)).openAIQuotaHistory.map(\.remainingPercent), [40])
     }
+    func testOnlyFreshQuotaWindowIsRecordedAlongsideDeepSeek() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("quota-freshness-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let service = QuotaLedgerService(
+            ledgerPath: dir.appendingPathComponent("quota.db").path, now: { now },
+            hourlyTotals: { nil }, deepseekHourlyTotals: { nil }
+        )
+        let staleAt = now.addingTimeInterval(-900)
+        let cache = WidgetCache(
+            lastUpdated: now, deepseek: ProviderBalance(balance: 12),
+            openAIQuota: OpenAIQuota(remainingPercent: 40, fiveHourRemainingPercent: 60),
+            openAIWeeklyObservedAt: staleAt, openAIFiveHourObservedAt: now
+        )
+        service.recordRefresh(cache: cache)
+
+        let row = try XCTUnwrap(service.ledger.recentSnapshots(limit: 1).first)
+        XCTAssertEqual(row.deepseekUSD, 12)
+        XCTAssertNil(row.openaiPercent)
+        XCTAssertEqual(row.fiveHourRemainingPercent, 60)
+        XCTAssertEqual(service.seededCache(from: cache).openAIWeeklyObservedAt, staleAt)
+    }
+
     func testOpenCreatesLedger() {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("qs-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -148,7 +173,7 @@ final class QuotaLedgerServiceTests: XCTestCase {
             LocalUsageBatch(source:.codex,availability:.available,observations:[codex]),
             LocalUsageBatch(source:.hermes,availability:.available,observations:[hermes])])
         let service = QuotaLedgerService(ledgerPath:dir.appendingPathComponent("quota.db").path,now:{now},localUsage:{good})
-        let cache = WidgetCache(deepseek:ProviderBalance(balance:10),openAIQuota:OpenAIQuota(remainingPercent:44,resetDate:old.addingTimeInterval(604_800)))
+        let cache = WidgetCache(lastUpdated:now,deepseek:ProviderBalance(balance:10),openAIQuota:OpenAIQuota(remainingPercent:44,resetDate:old.addingTimeInterval(604_800)),openAIWeeklyObservedAt:now)
         for _ in 0..<3 { service.recordRefresh(cache:cache) }
         let seeded = service.seededCache(from:cache)
         XCTAssertEqual(seeded.hourlyUsage.reduce(0){$0+$1.openAIInputTokens},120)

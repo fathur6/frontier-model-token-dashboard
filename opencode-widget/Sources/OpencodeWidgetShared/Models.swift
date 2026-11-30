@@ -253,12 +253,14 @@ public struct WidgetCache: Codable {
     public var minimaxCreditFetched: Date?
     public var dailyUsage: [DailyUsageRow]
     public var openAIQuota: OpenAIQuota?
+    public var openAIWeeklyObservedAt: Date?
+    public var openAIFiveHourObservedAt: Date?
     public var hourlyUsage: [HourlyUsageBucket]
     public var deepseekBalanceHistory: [DeepSeekBalanceSnapshot]
     public var openAIQuotaHistory: [OpenAIQuotaSnapshot]
     public var usageHistoryWarning: String?
 
-    public init(lastUpdated: Date = Date(), deepseek: ProviderBalance = ProviderBalance(), minimax: ProviderBalance = ProviderBalance(), minimaxUsage: MiniMaxUsage? = nil, minimaxCredit: Double? = nil, minimaxCreditFetched: Date? = nil, dailyUsage: [DailyUsageRow] = [], openAIQuota: OpenAIQuota? = nil, hourlyUsage: [HourlyUsageBucket] = [], deepseekBalanceHistory: [DeepSeekBalanceSnapshot] = [], openAIQuotaHistory: [OpenAIQuotaSnapshot] = [], usageHistoryWarning: String? = nil) {
+    public init(lastUpdated: Date = Date(), deepseek: ProviderBalance = ProviderBalance(), minimax: ProviderBalance = ProviderBalance(), minimaxUsage: MiniMaxUsage? = nil, minimaxCredit: Double? = nil, minimaxCreditFetched: Date? = nil, dailyUsage: [DailyUsageRow] = [], openAIQuota: OpenAIQuota? = nil, openAIWeeklyObservedAt: Date? = nil, openAIFiveHourObservedAt: Date? = nil, hourlyUsage: [HourlyUsageBucket] = [], deepseekBalanceHistory: [DeepSeekBalanceSnapshot] = [], openAIQuotaHistory: [OpenAIQuotaSnapshot] = [], usageHistoryWarning: String? = nil) {
         self.lastUpdated = lastUpdated
         self.deepseek = deepseek
         self.minimax = minimax
@@ -267,6 +269,8 @@ public struct WidgetCache: Codable {
         self.minimaxCreditFetched = minimaxCreditFetched
         self.dailyUsage = dailyUsage
         self.openAIQuota = openAIQuota
+        self.openAIWeeklyObservedAt = openAIWeeklyObservedAt
+        self.openAIFiveHourObservedAt = openAIFiveHourObservedAt
         self.hourlyUsage = hourlyUsage
         self.deepseekBalanceHistory = deepseekBalanceHistory
         self.openAIQuotaHistory = openAIQuotaHistory
@@ -276,7 +280,7 @@ public struct WidgetCache: Codable {
     private enum CodingKeys: String, CodingKey {
         case lastUpdated, deepseek, minimax, minimaxUsage, minimaxCredit
         case minimaxCreditFetched, dailyUsage, openAIQuota, hourlyUsage, deepseekBalanceHistory, openAIQuotaHistory
-        case usageHistoryWarning
+        case openAIWeeklyObservedAt, openAIFiveHourObservedAt, usageHistoryWarning
     }
 
     public init(from decoder: Decoder) throws {
@@ -289,6 +293,8 @@ public struct WidgetCache: Codable {
         minimaxCreditFetched = try values.decodeIfPresent(Date.self, forKey: .minimaxCreditFetched)
         dailyUsage = try values.decodeIfPresent([DailyUsageRow].self, forKey: .dailyUsage) ?? []
         openAIQuota = try values.decodeIfPresent(OpenAIQuota.self, forKey: .openAIQuota)
+        openAIWeeklyObservedAt = try values.decodeIfPresent(Date.self, forKey: .openAIWeeklyObservedAt)
+        openAIFiveHourObservedAt = try values.decodeIfPresent(Date.self, forKey: .openAIFiveHourObservedAt)
         hourlyUsage = try values.decodeIfPresent([HourlyUsageBucket].self, forKey: .hourlyUsage) ?? []
         deepseekBalanceHistory = try values.decodeIfPresent([DeepSeekBalanceSnapshot].self, forKey: .deepseekBalanceHistory) ?? []
         openAIQuotaHistory = try values.decodeIfPresent([OpenAIQuotaSnapshot].self, forKey: .openAIQuotaHistory) ?? []
@@ -296,6 +302,6 @@ public struct WidgetCache: Codable {
     }
 
     public var isEmpty: Bool {
-        dailyUsage.isEmpty && hourlyUsage.isEmpty && deepseek.balance == nil && minimax.balance == nil && openAIQuota == nil && openAIQuotaHistory.isEmpty
+        dailyUsage.isEmpty && hourlyUsage.isEmpty && deepseek.balance == nil && minimax.balance == nil && minimaxCredit == nil && minimaxUsage == nil && openAIQuota == nil && openAIQuotaHistory.isEmpty
     }
 }

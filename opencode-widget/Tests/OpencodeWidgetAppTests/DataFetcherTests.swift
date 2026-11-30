@@ -475,6 +475,21 @@ final class DataFetcherTests: XCTestCase {
 
     // MARK: - Helpers
 
+    func testMiniMaxPromptOnlyResponseHasNoMonetaryBalance() async {
+        MockURLProtocol.responses[DataFetcher.minimaxUsageURL.absoluteString] = (
+            Data(#"{"modelRemains":[{"currentIntervalTotalCount":500,"currentIntervalRemainingCount":250}]}"#.utf8), nil, 200
+        )
+        let cache = await DataFetcher.refreshAll(
+            dbPath: tempDBPath, authPath: tempAuthPath, session: makeSession(),
+            cacheSuiteName: tempCachePath, savedBalanceSuiteName: "fixture-\(UUID().uuidString)",
+            credentialResolver: makeResolver(deepseek: nil, minimax: "fixture"),
+            openAIQuotaFetcher: { _, _, _ in nil }
+        )
+        XCTAssertNil(cache.minimax.balance)
+        XCTAssertNil(cache.minimaxCredit)
+        XCTAssertEqual(cache.minimaxUsage?.remainingPrompts, 250)
+    }
+
     func testRefreshMergesWindowsAsPairsInBothCredentialBranchesWithOneFetch() async throws {
         actor Counter {
             var calls = 0
@@ -501,6 +516,8 @@ final class DataFetcherTests: XCTestCase {
                     return fresh
                 })
                 XCTAssertEqual(result.openAIQuota, expected)
+                XCTAssertEqual(result.openAIWeeklyObservedAt, fresh?.remainingPercent == nil ? nil : result.lastUpdated)
+                XCTAssertEqual(result.openAIFiveHourObservedAt, fresh?.fiveHourRemainingPercent == nil ? nil : result.lastUpdated)
                 let calls = await count.calls
                 XCTAssertEqual(calls, 1)
             }
@@ -522,11 +539,16 @@ final class DataFetcherTests: XCTestCase {
                 try #"{"deepseek":{"key":"fixture"},"minimax":{"key":"fixture"}}"#.write(toFile: tempAuthPath, atomically: true, encoding: .utf8)
             }
             for (code, data, error) in [(401, "{}", nil as Error?), (500, "{}", nil), (200, "invalid-json", nil), (200, "{}", URLError(.notConnectedToInternet))] {
-                DataStore.save(cache: WidgetCache(openAIQuota: old), suiteName: tempCachePath)
+                let observedAt = Date(timeIntervalSince1970: 1_700_000_000)
+                DataStore.save(cache: WidgetCache(
+                    openAIQuota: old, openAIWeeklyObservedAt: observedAt, openAIFiveHourObservedAt: observedAt
+                ), suiteName: tempCachePath)
                 MockURLProtocol.responses[OpenAIQuotaFetcher.usageURL.absoluteString] = (Data(data.utf8), error, code)
                 MockURLProtocol.quotaRequestCount = 0
                 let result = await DataFetcher.refreshAll(dbPath: tempDBPath, authPath: tempAuthPath, session: makeSession(), openAIAuthPath: codexPath, cacheSuiteName: tempCachePath, savedBalanceSuiteName: "fixture-\(UUID().uuidString)")
                 XCTAssertEqual(result.openAIQuota, old)
+                XCTAssertEqual(result.openAIWeeklyObservedAt, observedAt)
+                XCTAssertEqual(result.openAIFiveHourObservedAt, observedAt)
                 XCTAssertEqual(MockURLProtocol.quotaRequestCount, 1)
             }
         }

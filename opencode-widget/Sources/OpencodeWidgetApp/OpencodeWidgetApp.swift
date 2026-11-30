@@ -9,8 +9,11 @@ import OpencodeWidgetShared
 class MenuBarState {
     static let shared = MenuBarState()
     var deepseekBalance: Double?
-    var minimaxBalance: Double?
+    var minimaxCredit: Double?
+    var minimaxUsage: MiniMaxUsage?
     var openAIQuota: OpenAIQuota?
+    var openAIWeeklyObservedAt: Date?
+    var openAIFiveHourObservedAt: Date?
     var openAIEstimatedCost: Double?
     var usageHistoryWarning: String?
     var availableUpdate: UpdateInfo?
@@ -28,8 +31,11 @@ class MenuBarState {
 
     func update(with cache: WidgetCache) {
         deepseekBalance = cache.deepseek.balance
-        minimaxBalance = cache.minimax.balance
+        minimaxCredit = cache.minimaxCredit
+        minimaxUsage = cache.minimaxUsage
         openAIQuota = cache.openAIQuota
+        openAIWeeklyObservedAt = cache.openAIWeeklyObservedAt
+        openAIFiveHourObservedAt = cache.openAIFiveHourObservedAt
         if let resetDate = cache.openAIQuota?.resetDate {
             openAIEstimatedCost = estimatedCost(resetDate)
         } else { openAIEstimatedCost = nil }
@@ -73,6 +79,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private var panels: DashboardPanels?
     private var defaultsObserver: NSObjectProtocol?
     private var isPrimaryInstance = true
+    private var refreshInProgress = false
+    private var refreshQueued = false
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         guard SingleInstanceGuard.isDuplicate() else { return }
@@ -147,7 +155,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             icon.draw(in: NSRect(x: (size + gap) * CGFloat(index), y: 0, width: size, height: size))
         }
         img.unlockFocus()
-        img.isTemplate = state.deepseekBalance != nil || state.minimaxBalance != nil
+        img.isTemplate = state.deepseekBalance != nil || state.minimaxCredit != nil || state.minimaxUsage != nil
 
         statusItem.button?.image = img
         statusItem.button?.imagePosition = .imageOnly
@@ -193,14 +201,26 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func refreshData() {
+        guard !refreshInProgress else {
+            refreshQueued = true
+            return
+        }
+        refreshInProgress = true
         Task { [weak self] in
+            guard let self else { return }
+            defer {
+                refreshInProgress = false
+                if refreshQueued {
+                    refreshQueued = false
+                    refreshData()
+                }
+            }
             let cache = await DataFetcher.refreshAll()
             let usage = await Task.detached { LocalUsageReader().fetch() }.value
             QuotaLedgerService.shared.recordRefresh(cache: cache, usage: usage)
             await QuotaLedgerService.shared.runMonthlyReportIfDue()
             let seeded = QuotaLedgerService.shared.seededCache(from: cache)
             DataStore.save(cache: seeded)
-            guard let self else { return }
             updateMenuState(with: seeded)
             updateStatusIcon()
             await UpdateService.shared.publishAvailability()
@@ -274,6 +294,27 @@ struct MenuContent: View {
         return "Resets " + date.formatted(.dateTime.month(.abbreviated).day().hour().minute())
     }
 
+    static func quotaStatusText(
+        _ row: QuotaRow, observedAt: Date?, refreshedAt: Date?, now: Date
+    ) -> String {
+        guard row.remainingPercent != nil else { return "" }
+        if let reset = row.resetDate, reset <= now {
+            return "Reset passed · awaiting refresh"
+        }
+        let scheduledReset = resetText(row.resetDate)
+        guard let observedAt, observedAt == refreshedAt, now.timeIntervalSince(observedAt) <= 30 * 60 else {
+            return scheduledReset.isEmpty ? "Stale · awaiting refresh" : "Stale · " + scheduledReset
+        }
+        return scheduledReset
+    }
+
+    static func miniMaxPromptText(_ quota: MiniMaxUsage?) -> String {
+        guard let quota, quota.totalPrompts > 0, (0...quota.totalPrompts).contains(quota.remainingPrompts) else {
+            return "Prompts unavailable"
+        }
+        return quota.remainingPrompts.formatted() + " prompts left"
+    }
+
     static func estimatedCostText(_ cost: Double?) -> String {
         guard let cost, cost.isFinite else { return "Est. unavailable" }
         return String(format: "Est. $%.2f", cost)
@@ -311,7 +352,7 @@ struct MenuContent: View {
                         }
                     }
                     if visibleCards.contains(.minimax) {
-                        balanceCard(title: "MiniMax", balance: menuState.minimaxBalance) {
+                        miniMaxCard {
                             NSWorkspace.shared.open(URL(string: "https://platform.minimax.io/console/recharge-records?operation=RECHARGE&type=SUCCESS")!)
                         }
                     }
@@ -340,8 +381,14 @@ struct MenuContent: View {
                                     .font(.headline).fontWeight(.semibold).monospacedDigit()
                                 QuotaResetBar(remainingPercent: row.remainingPercent, resetDate: row.resetDate, cycleHours: row.cycleHours)
                                     .padding(.top, 2)
-                                Text(Self.resetText(row.resetDate))
+                                TimelineView(.periodic(from: .now, by: 60)) { context in
+                                    let observedAt = row.cycleHours == 5
+                                        ? menuState.openAIFiveHourObservedAt : menuState.openAIWeeklyObservedAt
+                                    Text(Self.quotaStatusText(
+                                        row, observedAt: observedAt, refreshedAt: menuState.lastUpdated, now: context.date
+                                    ))
                                     .font(.caption2).foregroundColor(.secondary)
+                                }
                             }
                         }
                     }
@@ -475,6 +522,30 @@ struct MenuContent: View {
     }
 
     private static let usdToMYR: Double = 4.5
+
+    private func miniMaxCard(action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("MiniMax").font(.caption).foregroundColor(.secondary)
+                if let credit = menuState.minimaxCredit {
+                    Text(String(format: "$%.2f credit", credit))
+                        .font(.headline).fontWeight(.semibold).monospacedDigit()
+                    Text(String(format: "≈ RM%.2f", credit * Self.usdToMYR))
+                        .font(.caption2).foregroundColor(.secondary).monospacedDigit()
+                } else {
+                    Text("Credit unavailable")
+                        .font(.caption).foregroundColor(.secondary)
+                }
+                Text(Self.miniMaxPromptText(menuState.minimaxUsage))
+                    .font(.caption2).foregroundColor(.secondary).monospacedDigit()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(8)
+        }
+        .buttonStyle(.plain)
+        .background(Color.primary.opacity(0.06))
+        .cornerRadius(6)
+    }
 
     private func balanceCard(title: String, balance: Double?, action: @escaping () -> Void) -> some View {
         Button(action: action) {

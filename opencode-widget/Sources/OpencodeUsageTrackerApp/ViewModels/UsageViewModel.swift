@@ -102,7 +102,6 @@ public final class UsageViewModel {
         let cache = WidgetCache(
             lastUpdated: Date(),
             deepseek: ProviderBalance(balance: dsBalance, currency: "USD"),
-            minimax: ProviderBalance(balance: Double(models.reduce(0) { $0 + $1.currentIntervalRemainingCount }), currency: "USD"),
             minimaxUsage: MiniMaxUsage(remainingPrompts: models.reduce(0) { $0 + $1.currentIntervalRemainingCount }, totalPrompts: models.reduce(0) { $0 + $1.currentIntervalTotalCount }),
             dailyUsage: usage
         )
