@@ -74,34 +74,19 @@ final class QuotaLedgerService {
     /// history so the visible Quota chart reflects persisted data across rebuilds.
     func seededCache(from cache: WidgetCache, limit: Int = 720) -> WidgetCache {
         let rows = ledger.recentSnapshots(limit: limit)
-        guard !rows.isEmpty else {
-            var result = cache
-            result.usageHistoryWarning = usageHistoryWarning
-            return result
-        }
-        let deepseekHistory = rows.compactMap { row -> DeepSeekBalanceSnapshot? in
+        var result = cache
+        result.usageHistoryWarning = usageHistoryWarning
+        guard !rows.isEmpty else { return result }
+        result.deepseekBalanceHistory = rows.compactMap { row in
             guard let usd = row.deepseekUSD else { return nil }
             return DeepSeekBalanceSnapshot(hour: row.hour, remainingRM: usd * DeepSeekBalanceHistory.usdToMYR)
         }
-        let openAIHistory = rows.compactMap { row -> OpenAIQuotaSnapshot? in
+        result.openAIQuotaHistory = rows.compactMap { row in
             guard let percent = row.openaiPercent else { return nil }
             return OpenAIQuotaSnapshot(hour: row.hour, remainingPercent: percent)
         }
-        let hourlyUsage = Self.bucketize(rows: rows, limit: limit, now: now())
-        return WidgetCache(
-            lastUpdated: cache.lastUpdated,
-            deepseek: cache.deepseek,
-            minimax: cache.minimax,
-            minimaxUsage: cache.minimaxUsage,
-            minimaxCredit: cache.minimaxCredit,
-            minimaxCreditFetched: cache.minimaxCreditFetched,
-            dailyUsage: cache.dailyUsage,
-            openAIQuota: cache.openAIQuota,
-            hourlyUsage: hourlyUsage,
-            deepseekBalanceHistory: deepseekHistory,
-            openAIQuotaHistory: openAIHistory,
-            usageHistoryWarning: usageHistoryWarning
-        )
+        result.hourlyUsage = Self.bucketize(rows: rows, limit: limit, now: now())
+        return result
     }
 
     func recordRefresh(cache: WidgetCache, usage: LocalUsageSnapshot? = nil) {
@@ -109,8 +94,8 @@ final class QuotaLedgerService {
         let now = now()
         defer { ledger.prune(retentionMonths: 12, now: now) }
         let dsUSD = cache.deepseek.balance
-        let oaPercent = cache.openAIQuota?.remainingPercent
-        let fiveHourPercent = cache.openAIQuota?.fiveHourRemainingPercent
+        let oaPercent = cache.openAIWeeklyObservedAt == cache.lastUpdated ? cache.openAIQuota?.remainingPercent : nil
+        let fiveHourPercent = cache.openAIFiveHourObservedAt == cache.lastUpdated ? cache.openAIQuota?.fiveHourRemainingPercent : nil
         if let snapshot = usage ?? localUsage?() {
             let saved = !snapshot.anyAvailable || ledger.reconcileUsage(snapshot)
             if !saved { usageHistoryWarning = "Usage history could not be saved; prior history retained." }
@@ -137,7 +122,7 @@ final class QuotaLedgerService {
             deepseekUSD: dsUSD,
             openaiPercent: oaPercent,
             fiveHourRemainingPercent: fiveHourPercent,
-            fiveHourResetDate: cache.openAIQuota?.fiveHourResetDate,
+            fiveHourResetDate: fiveHourPercent == nil ? nil : cache.openAIQuota?.fiveHourResetDate,
             source: sourceLabel(ds: dsUSD, oa: oaPercent ?? fiveHourPercent)
         )
     }

@@ -54,6 +54,22 @@ final class MenuContentTests: XCTestCase {
         XCTAssertEqual(MenuContent.resetText(date), "Resets " + localDate)
     }
 
+    func testQuotaStatusFlagsCachedAndPassedResetIndependently() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let quota = OpenAIQuota(
+            remainingPercent: 40, resetDate: now.addingTimeInterval(3600),
+            fiveHourRemainingPercent: 60, fiveHourResetDate: now
+        )
+        let rows = MenuContent.quotaRows(quota)
+        XCTAssertEqual(MenuContent.quotaStatusText(rows[0], observedAt: now, refreshedAt: now, now: now),
+                       "Reset passed · awaiting refresh")
+        XCTAssertTrue(MenuContent.quotaStatusText(
+            rows[1], observedAt: now.addingTimeInterval(-900), refreshedAt: now, now: now
+        ).hasPrefix("Stale"))
+        XCTAssertTrue(MenuContent.quotaStatusText(rows[1], observedAt: now, refreshedAt: now, now: now).hasPrefix("Resets"))
+        XCTAssertEqual(MenuContent.miniMaxPromptText(MiniMaxUsage(remainingPrompts: 0, totalPrompts: 500)), "0 prompts left")
+    }
+
     func testResetTextIsEmptyWhenMissing() {
         XCTAssertEqual(MenuContent.resetText(nil), "")
     }

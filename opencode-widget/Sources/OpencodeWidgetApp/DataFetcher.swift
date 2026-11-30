@@ -18,7 +18,7 @@ enum DataFetcher {
         guard let data = try? await session.data(for: request).0,
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let amountStr = json["available_amount"] as? String,
-              let balance = Double(amountStr) else {
+              let balance = Double(amountStr), balance.isFinite, balance >= 0 else {
             return nil
         }
         return balance
@@ -154,25 +154,23 @@ enum DataFetcher {
 
         let (deepseekBalance, minimaxCredit, minimaxUsage) = await (dsBalance, mmCredit, mmUsage)
         let openAIQuota = await fetchedOpenAIQuotaTask.value
+        let refreshedAt = Date()
 
-        let minimaxCreditVal: Double?
-        if let credit = minimaxCredit {
-            minimaxCreditVal = credit
-        } else {
-            minimaxCreditVal = readSavedMiniMaxCredit(suiteName: savedBalanceSuiteName)
-        }
-
-        let minimaxBalance = minimaxCreditVal ?? minimaxUsage.map { Double($0.remainingPrompts) } ?? readSavedMiniMaxBalance(suiteName: savedBalanceSuiteName)
+        let minimaxCreditVal = minimaxCredit
+            ?? readSavedMiniMaxCredit(suiteName: savedBalanceSuiteName)
+            ?? readSavedMiniMaxBalance(suiteName: savedBalanceSuiteName)
 
         return WidgetCache(
-            lastUpdated: Date(),
+            lastUpdated: refreshedAt,
             deepseek: ProviderBalance(balance: deepseekBalance, currency: "USD"),
-            minimax: ProviderBalance(balance: minimaxBalance, currency: "USD"),
+            minimax: ProviderBalance(balance: minimaxCreditVal, currency: "USD"),
             minimaxUsage: minimaxUsage,
             minimaxCredit: minimaxCreditVal,
             minimaxCreditFetched: minimaxCredit != nil || (resolvedMiniMaxKey == nil && minimaxCreditVal != nil) ? Date() : nil,
             dailyUsage: usage,
             openAIQuota: mergeQuota(fresh: openAIQuota, cached: previousQuota),
+            openAIWeeklyObservedAt: validQuotaPercent(openAIQuota?.remainingPercent) ? refreshedAt : previousCache?.openAIWeeklyObservedAt,
+            openAIFiveHourObservedAt: validQuotaPercent(openAIQuota?.fiveHourRemainingPercent) ? refreshedAt : previousCache?.openAIFiveHourObservedAt,
             hourlyUsage: [],
             deepseekBalanceHistory: [],
             openAIQuotaHistory: []
@@ -194,16 +192,17 @@ enum DataFetcher {
         return await fetchMiniMaxUsage(apiKey: apiKey, session: session)
     }
 
+    private static func validQuotaPercent(_ percent: Double?) -> Bool {
+        guard let percent else { return false }
+        return percent.isFinite && (0...100).contains(percent)
+    }
+
     /// A fresh percent owns its reset, including nil. Never attach a stale
     /// reset from another observation to an otherwise valid new reading.
     static func mergeQuota(fresh: OpenAIQuota?, cached: OpenAIQuota?) -> OpenAIQuota? {
-        func valid(_ percent: Double?) -> Bool {
-            guard let percent else { return false }
-            return percent.isFinite && (0...100).contains(percent)
-        }
         guard fresh != nil || cached != nil else { return nil }
-        let weekly = valid(fresh?.remainingPercent) ? fresh : cached
-        let fiveHour = valid(fresh?.fiveHourRemainingPercent) ? fresh : cached
+        let weekly = validQuotaPercent(fresh?.remainingPercent) ? fresh : cached
+        let fiveHour = validQuotaPercent(fresh?.fiveHourRemainingPercent) ? fresh : cached
         return OpenAIQuota(remainingPercent: weekly?.remainingPercent, resetDate: weekly?.resetDate,
                            fiveHourRemainingPercent: fiveHour?.fiveHourRemainingPercent, fiveHourResetDate: fiveHour?.fiveHourResetDate)
     }
