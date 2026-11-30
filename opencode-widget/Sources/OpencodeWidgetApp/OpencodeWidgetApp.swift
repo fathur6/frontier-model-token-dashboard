@@ -52,6 +52,12 @@ struct OpencodeWidgetApp: App {
                 onCredentialsChanged: { appDelegate.requestRefresh() }
             )
         }
+        .commands {
+            CommandGroup(replacing: .appSettings) {
+                Button("Settings…") { appDelegate.showSettings() }
+                    .keyboardShortcut(",")
+            }
+        }
     }
 }
 
@@ -61,10 +67,10 @@ private enum ProviderPresentationContext {
 }
 
 @MainActor
-class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     var refreshTimer: Timer?
-    private var menuHostingView: NSHostingView<MenuContent>?
+    private var panels: DashboardPanels?
     private var defaultsObserver: NSObjectProtocol?
     private var isPrimaryInstance = true
 
@@ -92,6 +98,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
                 self?.updateStatusIcon()
+                self?.panels?.relayout()
             }
         }
 
@@ -147,32 +154,36 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func buildMenu() {
-        let menu = NSMenu()
-        menu.delegate = self
-        let item = NSMenuItem()
-        let host = NSHostingView(rootView: MenuContent(preferences: ProviderPresentationContext.preferences))
-
-        host.frame.size = host.fittingSize
-        host.autoresizingMask = [.width, .height]
-        item.view = host
-        menuHostingView = host
-
-        menu.addItem(item)
-        statusItem.menu = menu
-        ChartDetailWindowController.shared.statusMenu = menu
-        statusItem.button?.sendAction(on: .leftMouseDown)
-        statusItem.button?.target = nil
-        statusItem.button?.action = nil
+        guard let button = statusItem.button else { return }
+        let preferences = ProviderPresentationContext.preferences
+        panels = DashboardPanels(
+            anchor: button,
+            content: MenuContent(
+                preferences: preferences,
+                onRefresh: { [weak self] in self?.refreshData() },
+                onSettings: { [weak self] in self?.panels?.toggleSettings() },
+                onOpenCharts: { [weak self] in self?.panels?.showCharts() }
+            ),
+            makeSettings: { [weak self] in
+                ProviderSettingsView(preferences: preferences, onCredentialsChanged: { [weak self] in
+                    self?.requestRefresh()
+                })
+            }
+        )
+        button.target = self
+        button.action = #selector(toggleDashboard)
     }
 
-    /// The hosting view is created once at launch, so its frame has to be
-    /// re-fitted to the current content before every display. Otherwise the menu
-    /// keeps its launch-time size and clips new data or leaves blank space once a
-    /// card is hidden in Settings.
-    func menuWillOpen(_ menu: NSMenu) {
-        guard let host = menuHostingView else { return }
-        host.layoutSubtreeIfNeeded()
-        host.frame.size = host.fittingSize
+    @objc private func toggleDashboard() {
+        panels?.toggleDashboard()
+    }
+
+    func showSettings() {
+        panels?.showSettings()
+    }
+
+    func applicationDidChangeScreenParameters(_ notification: Notification) {
+        panels?.relayout()
     }
 
     /// Invoked after a provider credential is saved or removed so the menu shows
@@ -193,6 +204,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             updateMenuState(with: seeded)
             updateStatusIcon()
             await UpdateService.shared.publishAvailability()
+            panels?.relayout()
         }
     }
 
@@ -207,9 +219,20 @@ struct MenuContent: View {
     @State private var chartOffsetHours = 0
     @State private var preferences: ProviderDisplayPreferences
 
-    @MainActor
-    init(preferences: ProviderDisplayPreferences) {
+    private let onRefresh: () -> Void
+    private let onSettings: () -> Void
+    private let onOpenCharts: () -> Void
+
+    init(
+        preferences: ProviderDisplayPreferences,
+        onRefresh: @escaping () -> Void,
+        onSettings: @escaping () -> Void,
+        onOpenCharts: @escaping () -> Void
+    ) {
         _preferences = State(initialValue: preferences)
+        self.onRefresh = onRefresh
+        self.onSettings = onSettings
+        self.onOpenCharts = onOpenCharts
     }
 
     enum FooterAction: String {
@@ -219,7 +242,6 @@ struct MenuContent: View {
     }
 
     static let footerActions: [FooterAction] = [.refresh, .settings, .quit]
-    static let usesNativeSettingsLink = true
 
     static func visibleCards(preferences: ProviderDisplayPreferences) -> [ProviderID] {
         ProviderCardLayout.visibleCards(preferences: preferences)
@@ -355,9 +377,7 @@ struct MenuContent: View {
             .padding(.horizontal, 12)
             .padding(.top, 8)
 
-            Button {
-                ChartDetailWindowController.shared.scheduleShow()
-            } label: {
+            Button(action: onOpenCharts) {
                 UsageHistoryChart(buckets: usageBuckets, xDomain: chartRange, showsExpandHint: true)
             }
             .buttonStyle(.plain)
@@ -393,9 +413,7 @@ struct MenuContent: View {
                 .help(update.notes.isEmpty ? "Open the release page" : update.notes)
             }
 
-            Button {
-                ChartDetailWindowController.shared.scheduleShow()
-            } label: {
+            Button(action: onOpenCharts) {
                 RemainingQuotaChart(
                     deepseekSnapshots: balanceSnapshots,
                     openAISnapshots: openAISnapshots,
@@ -413,12 +431,10 @@ struct MenuContent: View {
             Divider().padding(.vertical, 8)
 
             VStack(spacing: 2) {
-                Button("Refresh") { refreshData() }
+                Button("Refresh", action: onRefresh)
                     .buttonStyle(.plain).padding(.horizontal, 12).padding(.vertical, 4).keyboardShortcut("r")
                 Divider()
-                SettingsLink {
-                    Text("Settings")
-                }
+                Button("Settings", action: onSettings)
                 .buttonStyle(.plain)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 4)
@@ -431,7 +447,7 @@ struct MenuContent: View {
             }
             .padding(.bottom, 6)
         }
-        .frame(width: 220)
+        .frame(width: DashboardPanelLayout.dashboardWidth)
         .onChange(of: menuState.hourlyUsage) { _, history in
             chartOffsetHours = min(chartOffsetHours, ChartWindow.maximumOffset(for: history.count))
         }
@@ -480,18 +496,5 @@ struct MenuContent: View {
         .buttonStyle(.plain)
         .background(Color.primary.opacity(0.06))
         .cornerRadius(6)
-    }
-
-    private func refreshData() {
-        Task {
-            let cache = await DataFetcher.refreshAll()
-            let usage = await Task.detached { LocalUsageReader().fetch() }.value
-            QuotaLedgerService.shared.recordRefresh(cache: cache, usage: usage)
-            await QuotaLedgerService.shared.runMonthlyReportIfDue()
-            let seeded = QuotaLedgerService.shared.seededCache(from: cache)
-            DataStore.save(cache: seeded)
-            MenuBarState.shared.update(with: seeded)
-            await UpdateService.shared.publishAvailability()
-        }
     }
 }

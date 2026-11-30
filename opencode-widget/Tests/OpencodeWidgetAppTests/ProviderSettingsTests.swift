@@ -5,9 +5,39 @@ import XCTest
 
 @MainActor
 final class ProviderSettingsTests: XCTestCase {
-    func testFooterUsesNativeSettingsLinkBetweenRefreshAndQuit() {
+    func testFooterShowsSettingsBetweenRefreshAndQuit() {
         XCTAssertEqual(MenuContent.footerActions.map(\.rawValue), ["Refresh", "Settings", "Quit"])
-        XCTAssertTrue(MenuContent.usesNativeSettingsLink)
+    }
+
+    func testSettingsSlideLeftBesideDashboardOnItsDisplay() throws {
+        let visible = CGRect(x: -1920, y: 40, width: 1920, height: 1010)
+        let anchor = CGRect(x: -380, y: 1050, width: 30, height: 28)
+        let dashboard = DashboardPanelLayout.dashboardFrame(anchor: anchor, visible: visible, height: 700)
+        let frames = try XCTUnwrap(DashboardPanelLayout.dockedFrames(
+            dashboard: dashboard, visible: visible, preferredSize: CGSize(width: 440, height: 632)
+        ))
+
+        XCTAssertEqual(dashboard.midX, anchor.midX)
+        XCTAssertEqual(frames.end.maxX, dashboard.minX - DashboardPanelLayout.gap)
+        XCTAssertEqual(frames.end.maxY, dashboard.maxY)
+        XCTAssertEqual(frames.end.size, CGSize(width: 440, height: 632))
+        XCTAssertGreaterThan(frames.start.minX, frames.end.minX)
+        XCTAssertTrue(visible.contains(frames.end))
+    }
+
+    func testSettingsUseAvailableSideAndStayOnCompactDisplay() throws {
+        let visible = CGRect(x: 0, y: 0, width: 550, height: 450)
+        let anchor = CGRect(x: 40, y: 450, width: 30, height: 28)
+        let dashboard = DashboardPanelLayout.dashboardFrame(anchor: anchor, visible: visible, height: 700)
+        let frames = try XCTUnwrap(DashboardPanelLayout.dockedFrames(
+            dashboard: dashboard, visible: visible, preferredSize: CGSize(width: 440, height: 632)
+        ))
+
+        XCTAssertEqual(frames.end.minX, dashboard.maxX + DashboardPanelLayout.gap)
+        XCTAssertLessThan(frames.start.minX, frames.end.minX)
+        XCTAssertFalse(frames.end.intersects(dashboard))
+        XCTAssertTrue(visible.contains(dashboard))
+        XCTAssertTrue(visible.contains(frames.end))
     }
 
     func testVisibleCardsFollowInjectedPreferencesImmediatelyAndSupportChartsOnly() {
