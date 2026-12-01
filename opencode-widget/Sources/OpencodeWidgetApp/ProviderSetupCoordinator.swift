@@ -19,11 +19,17 @@ struct DataFetcherProviderSetupValidator: ProviderSetupValidator {
     func validate(candidate: String, for provider: ProviderID) async -> Bool {
         switch provider {
         case .deepseek:
-            await DataFetcher.fetchDeepseekBalance(apiKey: candidate, session: session) != nil
+            return await DataFetcher.fetchDeepseekBalance(apiKey: candidate, session: session) != nil
         case .minimax:
-            await DataFetcher.fetchMiniMaxUsage(apiKey: candidate, session: session) != nil
+            // A balance-only MiniMax account has no Coding Plan, so the prompt
+            // endpoint answers with nothing even for a perfectly good key.
+            // Accept the key when either product answers.
+            if await DataFetcher.fetchMiniMaxCredit(apiKey: candidate, session: session) != nil {
+                return true
+            }
+            return await DataFetcher.fetchMiniMaxUsage(apiKey: candidate, session: session) != nil
         case .openAI:
-            false
+            return false
         }
     }
 }
@@ -60,25 +66,34 @@ enum CodexConnectionStatus: Equatable {
 final class ProviderSetupCoordinator {
     private let validator: any ProviderSetupValidator
     private let credentialStore: any ProviderCredentialStore
+    private let resolver: ProviderCredentialResolver
     private let pasteboardWriter: any ProviderPasteboardWriter
     private var saveGenerations: [ProviderID: Int] = [:]
     private var setupStatuses: [ProviderID: ProviderSetupStatus] = [:]
+    private var credentialOrigins: [ProviderID: ProviderCredentialOrigin] = [:]
 
     private(set) var codexStatus: CodexConnectionStatus
 
     convenience init() {
+        let store = KeychainProviderCredentialStore()
         self.init(
             validator: DataFetcherProviderSetupValidator(),
-            credentialStore: KeychainProviderCredentialStore(),
+            credentialStore: store,
+            resolver: ProviderCredentialResolver(store: store),
             pasteboardWriter: SystemProviderPasteboardWriter(),
             codexAvailability: { AuthReader.hasUsableCodexSession() }
         )
     }
 
-    convenience init(validator: any ProviderSetupValidator, credentialStore: any ProviderCredentialStore) {
+    convenience init(
+        validator: any ProviderSetupValidator,
+        credentialStore: any ProviderCredentialStore,
+        authPath: String = ProviderCredentialResolver.defaultAuthPath
+    ) {
         self.init(
             validator: validator,
             credentialStore: credentialStore,
+            resolver: ProviderCredentialResolver(store: credentialStore, authPath: authPath),
             pasteboardWriter: SystemProviderPasteboardWriter(),
             codexAvailability: { AuthReader.hasUsableCodexSession() }
         )
@@ -87,11 +102,13 @@ final class ProviderSetupCoordinator {
     init(
         validator: any ProviderSetupValidator,
         credentialStore: any ProviderCredentialStore,
+        resolver: ProviderCredentialResolver? = nil,
         pasteboardWriter: any ProviderPasteboardWriter,
         codexAvailability: @escaping () -> Bool
     ) {
         self.validator = validator
         self.credentialStore = credentialStore
+        self.resolver = resolver ?? ProviderCredentialResolver(store: credentialStore)
         self.pasteboardWriter = pasteboardWriter
         self.codexStatus = codexAvailability() ? .connected : .notConnected
     }
@@ -100,17 +117,23 @@ final class ProviderSetupCoordinator {
         setupStatuses[provider] ?? .idle
     }
 
-    /// Reflects credentials that already exist in the Keychain so Settings does
-    /// not claim "Not configured" for a provider the app is already using.
+    func credentialOrigin(for provider: ProviderID) -> ProviderCredentialOrigin? {
+        credentialOrigins[provider]
+    }
+
+    /// Reflects credentials the app can already use — the widget Keychain first,
+    /// then OpenCode's shared auth file — so Settings never claims "Not configured"
+    /// for a provider whose data is arriving in the menu bar.
     func loadStoredStatuses() async {
         for provider in [ProviderID.deepseek, .minimax] {
             // A save or removal already in flight owns the status for this row.
             guard setupStatuses[provider] != .validating else { continue }
-            switch await credentialStore.read(for: provider) {
-            case .value:
+            if let resolved = await resolver.resolveWithOrigin(provider) {
                 setupStatuses[provider] = .saved
-            case .notFound, .failure:
+                credentialOrigins[provider] = resolved.origin
+            } else {
                 setupStatuses[provider] = .idle
+                credentialOrigins[provider] = nil
             }
         }
     }
@@ -122,7 +145,7 @@ final class ProviderSetupCoordinator {
         case .validating:
             "Validating connection…"
         case .saved:
-            "Configured"
+            credentialOrigins[provider]?.summary ?? "Configured"
         case .validationFailed:
             "Validation failed"
         case .storageFailed:
@@ -166,6 +189,7 @@ final class ProviderSetupCoordinator {
         let storeError = await credentialStore.upsert(credential, for: provider)
         guard generation == saveGenerations[provider] else { return }
         setupStatuses[provider] = storeError == nil ? .saved : .storageFailed
+        credentialOrigins[provider] = storeError == nil ? .widgetKeychain : nil
     }
 
     func removeCredential(for provider: ProviderID) async {
@@ -174,6 +198,7 @@ final class ProviderSetupCoordinator {
         let storeError = await credentialStore.remove(for: provider)
         guard generation == saveGenerations[provider] else { return }
         setupStatuses[provider] = storeError == nil ? .removed : .storageFailed
+        credentialOrigins[provider] = nil
     }
 
     func copyCodexLoginCommand() {

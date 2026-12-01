@@ -5,6 +5,22 @@ import XCTest
 
 @MainActor
 final class ProviderSettingsTests: XCTestCase {
+    /// A path that never exists, so a developer's real OpenCode auth file cannot
+    /// leak into a test that is not about legacy fallback.
+    static var isolatedAuthPath: String {
+        FileManager.default.temporaryDirectory
+            .appendingPathComponent("provider-settings-no-auth-\(UUID().uuidString).json").path
+    }
+
+    private func writeLegacyAuth(_ keys: [String: String]) throws -> URL {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("provider-settings-auth-\(UUID().uuidString).json")
+        var payload: [String: Any] = [:]
+        for (provider, key) in keys { payload[provider] = ["key": key, "type": "api"] }
+        try Data(try JSONSerialization.data(withJSONObject: payload)).write(to: url)
+        return url
+    }
+
     func testFooterShowsSettingsBetweenRefreshAndQuit() {
         XCTAssertEqual(MenuContent.footerActions.map(\.rawValue), ["Refresh", "Settings", "Quit"])
     }
@@ -58,7 +74,7 @@ final class ProviderSettingsTests: XCTestCase {
     func testIndependentValidSavesRouteToTheirOwnProviderAndRetainOnlyStatus() async {
         let store = FakeCredentialStore()
         let validator = FakeProviderValidator(results: [.deepseek: true, .minimax: true])
-        let coordinator = ProviderSetupCoordinator(validator: validator, credentialStore: store)
+        let coordinator = ProviderSetupCoordinator(validator: validator, credentialStore: store, authPath: Self.isolatedAuthPath)
 
         await coordinator.save(candidate: "deepseek-test-secret", for: .deepseek)
         await coordinator.save(candidate: "minimax-test-secret", for: .minimax)
@@ -78,7 +94,7 @@ final class ProviderSettingsTests: XCTestCase {
     func testFailedValidationPreservesExistingCredentialAndSameKeyReplacementIsStable() async {
         let store = FakeCredentialStore(values: [.deepseek: "working-secret"])
         let failedValidator = FakeProviderValidator(results: [.deepseek: false])
-        let coordinator = ProviderSetupCoordinator(validator: failedValidator, credentialStore: store)
+        let coordinator = ProviderSetupCoordinator(validator: failedValidator, credentialStore: store, authPath: Self.isolatedAuthPath)
 
         await coordinator.save(candidate: "invalid-replacement", for: .deepseek)
 
@@ -88,7 +104,7 @@ final class ProviderSettingsTests: XCTestCase {
         XCTAssertFalse(coordinator.statusText(for: .deepseek).contains("invalid-replacement"))
 
         let stableValidator = FakeProviderValidator(results: [.deepseek: true])
-        let stableCoordinator = ProviderSetupCoordinator(validator: stableValidator, credentialStore: store)
+        let stableCoordinator = ProviderSetupCoordinator(validator: stableValidator, credentialStore: store, authPath: Self.isolatedAuthPath)
         await stableCoordinator.save(candidate: "working-secret", for: .deepseek)
 
         let stableValue = await store.value(for: .deepseek)
@@ -99,7 +115,7 @@ final class ProviderSettingsTests: XCTestCase {
     func testDelayedValidationCannotOverwriteNewerSuccessfulSaveForTheSameProvider() async {
         let store = FakeCredentialStore()
         let validator = DelayedProviderValidator()
-        let coordinator = ProviderSetupCoordinator(validator: validator, credentialStore: store)
+        let coordinator = ProviderSetupCoordinator(validator: validator, credentialStore: store, authPath: Self.isolatedAuthPath)
 
         let firstSave = Task { @MainActor in
             await coordinator.save(candidate: "first-secret", for: .deepseek)
@@ -161,11 +177,97 @@ final class ProviderSettingsTests: XCTestCase {
         XCTAssertFalse(coordinator.codexStatusText.contains("codex-test-token"))
     }
 
+
+    // MARK: - Credential source reporting
+
+    func testLegacyAuthFileCredentialIsReportedWithItsRealSource() async throws {
+        let authPath = try writeLegacyAuth(["deepseek": "legacy-deepseek-key", "minimax": "legacy-minimax-key"])
+        defer { try? FileManager.default.removeItem(at: authPath) }
+        let coordinator = ProviderSetupCoordinator(
+            validator: FakeProviderValidator(results: [:]),
+            credentialStore: FakeCredentialStore(),
+            authPath: authPath.path
+        )
+
+        await coordinator.loadStoredStatuses()
+
+        XCTAssertEqual(coordinator.status(for: .deepseek), .saved)
+        XCTAssertEqual(coordinator.statusText(for: .deepseek), "Configured · OpenCode auth.json")
+        XCTAssertEqual(coordinator.credentialOrigin(for: .deepseek), .openCodeAuthFile)
+        XCTAssertEqual(coordinator.statusText(for: .minimax), "Configured · OpenCode auth.json")
+    }
+
+    func testWidgetKeychainCredentialWinsOverTheLegacyFile() async throws {
+        let authPath = try writeLegacyAuth(["deepseek": "legacy-deepseek-key", "minimax": "legacy-minimax-key"])
+        defer { try? FileManager.default.removeItem(at: authPath) }
+        let store = FakeCredentialStore(values: [.deepseek: "widget-deepseek-key"])
+        let coordinator = ProviderSetupCoordinator(
+            validator: FakeProviderValidator(results: [:]),
+            credentialStore: store,
+            authPath: authPath.path
+        )
+
+        await coordinator.loadStoredStatuses()
+
+        XCTAssertEqual(coordinator.statusText(for: .deepseek), "Configured")
+        XCTAssertEqual(coordinator.credentialOrigin(for: .deepseek), .widgetKeychain)
+        XCTAssertEqual(coordinator.statusText(for: .minimax), "Configured · OpenCode auth.json")
+    }
+
+    func testSavingFromSettingsReportsTheWidgetAsTheSource() async throws {
+        let authPath = try writeLegacyAuth([:])
+        defer { try? FileManager.default.removeItem(at: authPath) }
+        let coordinator = ProviderSetupCoordinator(
+            validator: FakeProviderValidator(results: [.deepseek: true]),
+            credentialStore: FakeCredentialStore(),
+            authPath: authPath.path
+        )
+
+        await coordinator.save(candidate: "widget-deepseek-key", for: .deepseek)
+
+        XCTAssertEqual(coordinator.status(for: .deepseek), .saved)
+        XCTAssertEqual(coordinator.statusText(for: .deepseek), "Configured")
+        XCTAssertEqual(coordinator.credentialOrigin(for: .deepseek), .widgetKeychain)
+    }
+
+    func testMissingEverywhereStillReportsNotConfigured() async throws {
+        let authPath = try writeLegacyAuth([:])
+        defer { try? FileManager.default.removeItem(at: authPath) }
+        let coordinator = ProviderSetupCoordinator(
+            validator: FakeProviderValidator(results: [:]),
+            credentialStore: FakeCredentialStore(),
+            authPath: authPath.path
+        )
+
+        await coordinator.loadStoredStatuses()
+
+        XCTAssertEqual(coordinator.status(for: .minimax), .idle)
+        XCTAssertEqual(coordinator.statusText(for: .minimax), "Not configured")
+        XCTAssertNil(coordinator.credentialOrigin(for: .minimax))
+    }
+
+    func testMiniMaxKeyValidatesWhenOnlyTheBalanceEndpointAnswers() async {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [MockURLProtocol.self]
+        let session = URLSession(configuration: config)
+        MockURLProtocol.responses = [
+            DataFetcher.minimaxCreditURL.absoluteString: (Data(#"{"available_amount":"14.20"}"#.utf8), nil, 200),
+            DataFetcher.minimaxUsageURL.absoluteString: (Data(#"{"error":"no coding plan"}"#.utf8), nil, 400)
+        ]
+        defer { MockURLProtocol.responses = [:] }
+
+        let validator = DataFetcherProviderSetupValidator(session: session)
+        let valid = await validator.validate(candidate: "minimax-balance-only-key", for: .minimax)
+
+        XCTAssertTrue(valid, "a balance-only MiniMax account must still validate its key")
+    }
+
     func testStoredKeychainCredentialIsReportedAsConfiguredWhenSettingsOpens() async {
         let store = FakeCredentialStore(values: [.deepseek: "deepseek-secret"])
         let coordinator = ProviderSetupCoordinator(
             validator: FakeProviderValidator(results: [:]),
-            credentialStore: store
+            credentialStore: store,
+            authPath: Self.isolatedAuthPath
         )
 
         XCTAssertEqual(coordinator.status(for: .deepseek), .idle)
@@ -182,7 +284,8 @@ final class ProviderSettingsTests: XCTestCase {
         let store = FakeCredentialStore()
         let coordinator = ProviderSetupCoordinator(
             validator: FakeProviderValidator(results: [:]),
-            credentialStore: store
+            credentialStore: store,
+            authPath: Self.isolatedAuthPath
         )
 
         await coordinator.loadStoredStatuses()
@@ -190,6 +293,54 @@ final class ProviderSettingsTests: XCTestCase {
         XCTAssertEqual(coordinator.status(for: .deepseek), .idle)
         let readCalls = await store.recordedReadCalls()
         XCTAssertTrue(readCalls.contains(.deepseek))
+    }
+
+    func testLaunchWaitsForAShuttingDownPredecessorInsteadOfGivingUp() {
+        var duplicateChecks = [true, true, false]
+        var sleeps: [TimeInterval] = []
+        var clock = Date(timeIntervalSince1970: 1_800_000_000)
+
+        let becameSole = SingleInstanceGuard.waitUntilSoleInstance(
+            timeout: 2,
+            pollInterval: 0.1,
+            now: { clock },
+            sleep: { sleeps.append($0); clock = clock.addingTimeInterval($0) },
+            isDuplicate: {
+                defer { if !duplicateChecks.isEmpty { duplicateChecks.removeFirst() } }
+                return duplicateChecks.first ?? false
+            }
+        )
+
+        XCTAssertTrue(becameSole)
+        XCTAssertEqual(sleeps, [0.1, 0.1])
+    }
+
+    func testLaunchGivesUpOnlyAfterTheTimeout() {
+        var clock = Date(timeIntervalSince1970: 1_800_000_000)
+
+        let becameSole = SingleInstanceGuard.waitUntilSoleInstance(
+            timeout: 0.3,
+            pollInterval: 0.1,
+            now: { clock },
+            sleep: { clock = clock.addingTimeInterval($0) },
+            isDuplicate: { true }
+        )
+
+        XCTAssertFalse(becameSole)
+    }
+
+    func testLaunchStartsImmediatelyWhenNoOtherInstanceExists() {
+        var slept = false
+
+        let becameSole = SingleInstanceGuard.waitUntilSoleInstance(
+            timeout: 2,
+            now: { Date(timeIntervalSince1970: 1_800_000_000) },
+            sleep: { _ in slept = true },
+            isDuplicate: { false }
+        )
+
+        XCTAssertTrue(becameSole)
+        XCTAssertFalse(slept, "a clean launch must not wait")
     }
 
     func testDuplicateLaunchIsDetectedOnlyWhenAnotherLiveInstanceExists() {

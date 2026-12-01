@@ -33,4 +33,27 @@ enum SingleInstanceGuard {
             .map { ProcessIdentity(processIdentifier: $0.processIdentifier, isTerminated: $0.isTerminated) }
         return isDuplicate(currentProcessIdentifier: currentProcessIdentifier, otherProcesses: others)
     }
+
+    /// Waits for a shutting-down predecessor to disappear before giving up.
+    ///
+    /// Quitting and immediately reopening used to produce a launch that saw the
+    /// old instance still listed as running, declined to become primary, and
+    /// never created a menu bar item — leaving no widget at all. Polling briefly
+    /// turns that race into a normal start.
+    @MainActor
+    static func waitUntilSoleInstance(
+        timeout: TimeInterval,
+        pollInterval: TimeInterval = 0.1,
+        now: () -> Date = Date.init,
+        sleep: (TimeInterval) -> Void = { Thread.sleep(forTimeInterval: $0) },
+        isDuplicate: (() -> Bool)? = nil
+    ) -> Bool {
+        let duplicateCheck = isDuplicate ?? { SingleInstanceGuard.isDuplicate() }
+        let deadline = now().addingTimeInterval(timeout)
+        while duplicateCheck() {
+            guard now() < deadline else { return false }
+            sleep(pollInterval)
+        }
+        return true
+    }
 }

@@ -103,6 +103,40 @@ final class ProviderCredentialResolverTests: XCTestCase {
         XCTAssertNil(cacheFixture.range(of: Data(syntheticCredential.utf8)))
     }
 
+    func testOriginReportsTheWidgetKeychainOnlyWhenItAnswers() async throws {
+        try writeLegacyCredentials()
+        let store = InMemoryProviderCredentialStore()
+        _ = await store.upsert("synthetic-keychain-deepseek", for: .deepseek)
+        let resolver = ProviderCredentialResolver(store: store, authPath: legacyAuthURL.path)
+
+        let deepSeek = await resolver.resolveWithOrigin(.deepseek)
+        let miniMax = await resolver.resolveWithOrigin(.minimax)
+
+        XCTAssertEqual(deepSeek?.origin, .widgetKeychain)
+        XCTAssertEqual(deepSeek?.credential, "synthetic-keychain-deepseek")
+        XCTAssertEqual(miniMax?.origin, .openCodeAuthFile)
+        XCTAssertEqual(miniMax?.credential, "synthetic-legacy-minimax")
+    }
+
+    func testOriginIsNilWhenNoSourceHasTheProvider() async {
+        let resolver = ProviderCredentialResolver(
+            store: InMemoryProviderCredentialStore(),
+            authPath: legacyAuthURL.path
+        )
+
+        let resolved = await resolver.resolveWithOrigin(.deepseek)
+
+        XCTAssertNil(resolved)
+    }
+
+    func testOriginSummariesDistinguishTheTwoSources() {
+        XCTAssertEqual(ProviderCredentialOrigin.widgetKeychain.summary, "Configured")
+        XCTAssertEqual(
+            ProviderCredentialOrigin.openCodeAuthFile.summary,
+            "Configured · OpenCode auth.json"
+        )
+    }
+
     private func writeLegacyCredentials() throws {
         let json = """
         {

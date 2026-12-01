@@ -1,6 +1,6 @@
 {
-  "latest": "1.5.11",
-  "build": 19,
-  "url": "https://github.com/fathur6/frontier-model-token-dashboard/releases/tag/v1.5.11",
-  "notes": "MiniMax figures are now selectable in Settings — API Credit, Token Plan prompts, or both — so the card only shows what your account actually has."
+  "latest": "1.5.12",
+  "build": 20,
+  "url": "https://github.com/fathur6/frontier-model-token-dashboard/releases/tag/v1.5.12",
+  "notes": "Settings now reports the real credential source, so a provider whose key comes from OpenCode's auth.json no longer shows as Not configured. MiniMax keys are validated against either product."
 }

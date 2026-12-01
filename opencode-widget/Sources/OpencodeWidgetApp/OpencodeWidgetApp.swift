@@ -83,9 +83,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private var refreshQueued = false
 
     func applicationWillFinishLaunching(_ notification: Notification) {
-        guard SingleInstanceGuard.isDuplicate() else { return }
-        isPrimaryInstance = false
-        NSApp.terminate(nil)
+        // A predecessor that is still shutting down must not strand this launch
+        // without a menu bar item.
+        guard SingleInstanceGuard.waitUntilSoleInstance(timeout: 2) else {
+            isPrimaryInstance = false
+            NSApp.terminate(nil)
+            return
+        }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
