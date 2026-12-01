@@ -1,6 +1,6 @@
 {
-  "latest": "1.5.9",
-  "build": 15,
-  "url": "https://github.com/fathur6/frontier-model-token-dashboard/releases/tag/v1.5.9",
-  "notes": "The chart popup opens beside the menu bar, Settings sits at the top without spare space, and the monthly report email now persists."
+  "latest": "1.5.10",
+  "build": 18,
+  "url": "https://github.com/fathur6/frontier-model-token-dashboard/releases/tag/v1.5.10",
+  "notes": "MiniMax credit and prompt quota are now separate figures, OpenAI quota no longer records stale readings, usage charts plot real hourly tokens on labelled scales, and the monthly report is finalised after the month closes."
 }
