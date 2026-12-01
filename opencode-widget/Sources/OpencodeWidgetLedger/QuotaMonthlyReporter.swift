@@ -21,9 +21,10 @@ public struct QuotaMonthlySummary: Equatable {
 }
 
 public enum QuotaReportFormatter {
-    public static func isLastCalendarDay(of date: Date, calendar: Calendar = .current) -> Bool {
-        guard let next = calendar.date(byAdding: .day, value: 1, to: date) else { return false }
-        return !calendar.isDate(date, equalTo: next, toGranularity: .month)
+    /// The month that ended immediately before `date`, if any.
+    public static func previousMonth(of date: Date, calendar: Calendar = .current) -> Date? {
+        guard let startOfMonth = calendar.dateInterval(of: .month, for: date)?.start else { return nil }
+        return calendar.date(byAdding: .month, value: -1, to: startOfMonth)
     }
 
     public static func yyyyMM(_ month: Date, calendar: Calendar = .current) -> String {
@@ -104,26 +105,45 @@ public final class QuotaMonthlyReporter: @unchecked Sendable {
 
     @discardableResult
     public func runIfDue() async -> Bool {
-        let today = now()
-        guard QuotaReportFormatter.isLastCalendarDay(of: today, calendar: calendar) else { return false }
-        let yyyyMM = QuotaReportFormatter.yyyyMM(today, calendar: calendar)
-        guard !ledger.isMonthEmailed(yyyyMM: yyyyMM) else { return false }
-        let rows = ledger.monthRows(month: today)
-        guard !rows.isEmpty else { return false }
-        let summary = QuotaReportFormatter.summary(from: rows)
-        let csv = QuotaReportFormatter.csv(rows: rows)
-        let subject = "OpenCode widget quota report — \(QuotaReportFormatter.monthTitle(today))"
-        let body = QuotaReportFormatter.emailBody(summary: summary, rows: rows)
+        // Report a month only after it has fully closed, so the CSV covers every
+        // day of it. Any later refresh retries until the send succeeds, which also
+        // covers a Mac that was asleep when the month turned over.
+        guard let pending = pendingReport() else { return false }
+
+        let summary = QuotaReportFormatter.summary(from: pending.rows)
+        let csv = QuotaReportFormatter.csv(rows: pending.rows)
+        let subject = "OpenCode widget quota report — \(QuotaReportFormatter.monthTitle(pending.month))"
+        let body = QuotaReportFormatter.emailBody(summary: summary, rows: pending.rows)
         let ok = await sender.sendQuotaReport(subject: subject, body: body, to: to)
-        if ok {
-            ledger.markMonthEmailed(yyyyMM: yyyyMM)
-            if let archiveDir {
-                let dir = URL(fileURLWithPath: archiveDir, isDirectory: true)
-                try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-                let file = dir.appendingPathComponent("quota-\(yyyyMM).csv")
-                try? csv.data(using: .utf8)?.write(to: file, options: .atomic)
-            }
+        guard ok else { return false }
+
+        ledger.markMonthEmailed(yyyyMM: pending.yyyyMM)
+        if let archiveDir {
+            let dir = URL(fileURLWithPath: archiveDir, isDirectory: true)
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let file = dir.appendingPathComponent("quota-\(pending.yyyyMM).csv")
+            try? csv.data(using: .utf8)?.write(to: file, options: .atomic)
         }
-        return ok
+        return true
+    }
+
+    /// Oldest completed month that still owes a report.
+    ///
+    /// Walks back from the month before `now`, so several missed month boundaries
+    /// are delivered one per refresh in chronological order instead of every month
+    /// but the most recent being silently dropped.
+    private func pendingReport(lookbackMonths: Int = 12) -> (month: Date, yyyyMM: String, rows: [QuotaSnapshotRow])? {
+        let today = now()
+        var oldest: (month: Date, yyyyMM: String, rows: [QuotaSnapshotRow])?
+        for offset in 1...max(1, lookbackMonths) {
+            guard let month = calendar.date(byAdding: .month, value: -offset, to: today),
+                  let monthStart = calendar.dateInterval(of: .month, for: month)?.start else { break }
+            let key = QuotaReportFormatter.yyyyMM(monthStart, calendar: calendar)
+            guard !ledger.isMonthEmailed(yyyyMM: key) else { continue }
+            let rows = ledger.monthRows(month: monthStart)
+            guard !rows.isEmpty else { continue }
+            oldest = (monthStart, key, rows)
+        }
+        return oldest
     }
 }
