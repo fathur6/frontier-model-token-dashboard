@@ -315,6 +315,62 @@ struct MenuContent: View {
         return quota.remainingPrompts.formatted() + " prompts left"
     }
 
+    /// One MiniMax value as it will appear on the card.
+    struct MiniMaxRow: Equatable {
+        enum Style: Equatable {
+            /// The primary figure, rendered as a headline.
+            case value
+            /// A secondary figure, rendered under the primary one.
+            case detail
+        }
+
+        let text: String
+        let style: Style
+    }
+
+    /// Builds the MiniMax card lines for the selected display mode.
+    ///
+    /// API credit and Coding Plan prompts are separate MiniMax products, so a
+    /// mode that would show a figure the account does not have is only rendered
+    /// as an explicit "unavailable" when the user asked for that figure alone.
+    /// In `both`, a missing figure is simply omitted instead of adding noise.
+    static func miniMaxRows(
+        mode: ProviderDisplayPreferences.MiniMaxDisplayMode,
+        credit: Double?,
+        usage: MiniMaxUsage?
+    ) -> [MiniMaxRow] {
+        let hasCredit = credit.map { $0.isFinite } ?? false
+        let hasPlan = miniMaxPromptText(usage) != "Prompts unavailable"
+        var rows: [MiniMaxRow] = []
+
+        switch mode {
+        case .credit:
+            if let credit, credit.isFinite {
+                rows.append(MiniMaxRow(text: String(format: "$%.2f credit", credit), style: .value))
+                rows.append(MiniMaxRow(text: String(format: "≈ RM%.2f", credit * Self.usdToMYR), style: .detail))
+            } else {
+                rows.append(MiniMaxRow(text: "Credit unavailable", style: .detail))
+            }
+
+        case .plan:
+            rows.append(MiniMaxRow(text: miniMaxPromptText(usage), style: .value))
+
+        case .both:
+            if hasCredit, let credit {
+                rows.append(MiniMaxRow(text: String(format: "$%.2f credit", credit), style: .value))
+                rows.append(MiniMaxRow(text: String(format: "≈ RM%.2f", credit * Self.usdToMYR), style: .detail))
+            }
+            if hasPlan {
+                rows.append(MiniMaxRow(text: miniMaxPromptText(usage), style: .detail))
+            }
+            if rows.isEmpty {
+                rows.append(MiniMaxRow(text: "Unavailable", style: .detail))
+            }
+        }
+
+        return rows
+    }
+
     static func estimatedCostText(_ cost: Double?) -> String {
         guard let cost, cost.isFinite else { return "Est. unavailable" }
         return String(format: "Est. $%.2f", cost)
@@ -524,20 +580,24 @@ struct MenuContent: View {
     private static let usdToMYR: Double = 4.5
 
     private func miniMaxCard(action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        let rows = Self.miniMaxRows(
+            mode: preferences.miniMaxDisplayMode(),
+            credit: menuState.minimaxCredit,
+            usage: menuState.minimaxUsage
+        )
+        return Button(action: action) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("MiniMax").font(.caption).foregroundColor(.secondary)
-                if let credit = menuState.minimaxCredit {
-                    Text(String(format: "$%.2f credit", credit))
-                        .font(.headline).fontWeight(.semibold).monospacedDigit()
-                    Text(String(format: "≈ RM%.2f", credit * Self.usdToMYR))
-                        .font(.caption2).foregroundColor(.secondary).monospacedDigit()
-                } else {
-                    Text("Credit unavailable")
-                        .font(.caption).foregroundColor(.secondary)
+                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                    switch row.style {
+                    case .value:
+                        Text(row.text)
+                            .font(.headline).fontWeight(.semibold).monospacedDigit()
+                    case .detail:
+                        Text(row.text)
+                            .font(.caption2).foregroundColor(.secondary).monospacedDigit()
+                    }
                 }
-                Text(Self.miniMaxPromptText(menuState.minimaxUsage))
-                    .font(.caption2).foregroundColor(.secondary).monospacedDigit()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(8)

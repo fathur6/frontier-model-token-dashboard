@@ -91,6 +91,10 @@ struct ProviderSettingsView: View {
                     .accessibilityLabel("Show \(title(for: provider)) card")
             }
 
+            if provider == .minimax {
+                miniMaxDisplayModePicker
+            }
+
             switch provider {
             case .deepseek, .minimax:
                 HStack(spacing: 8) {
@@ -233,6 +237,33 @@ struct ProviderSettingsView: View {
                 isEnabled: enabled ?? reportEnabled,
                 recipient: recipient ?? reportRecipient
             )
+        )
+    }
+
+    @ViewBuilder
+    private var miniMaxDisplayModePicker: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Show")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Picker("MiniMax figures", selection: miniMaxDisplayModeBinding) {
+                ForEach(ProviderDisplayPreferences.MiniMaxDisplayMode.allCases, id: \.self) { mode in
+                    Text(mode.label).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .accessibilityLabel("MiniMax figures to show")
+            Text("API credit and Token Plan prompts are separate MiniMax products.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var miniMaxDisplayModeBinding: Binding<ProviderDisplayPreferences.MiniMaxDisplayMode> {
+        Binding(
+            get: { preferences.miniMaxDisplayMode() },
+            set: { preferences.setMiniMaxDisplayMode($0) }
         )
     }
 

@@ -1,6 +1,6 @@
 {
-  "latest": "1.5.10",
-  "build": 18,
-  "url": "https://github.com/fathur6/frontier-model-token-dashboard/releases/tag/v1.5.10",
-  "notes": "MiniMax credit and prompt quota are now separate figures, OpenAI quota no longer records stale readings, usage charts plot real hourly tokens on labelled scales, and the monthly report is finalised after the month closes."
+  "latest": "1.5.11",
+  "build": 19,
+  "url": "https://github.com/fathur6/frontier-model-token-dashboard/releases/tag/v1.5.11",
+  "notes": "MiniMax figures are now selectable in Settings — API Credit, Token Plan prompts, or both — so the card only shows what your account actually has."
 }

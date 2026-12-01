@@ -114,4 +114,84 @@ final class MenuContentTests: XCTestCase {
         XCTAssertEqual(MenuContent.nextOffset(current: 24), 0)
         XCTAssertEqual(MenuContent.nextOffset(current: 0), 0)
     }
+
+    // MARK: - MiniMax display mode
+
+    func testCreditOnlyModeReportsCreditAndItsRinggitEstimate() {
+        let rows = MenuContent.miniMaxRows(mode: .credit, credit: 14.2, usage: nil)
+
+        XCTAssertEqual(rows.map(\.text), ["$14.20 credit", "≈ RM63.90"])
+        XCTAssertEqual(rows.map(\.style), [.value, .detail])
+    }
+
+    func testCreditOnlyModeStillReportsCreditWhenThePlanIsAlsoPresent() {
+        let rows = MenuContent.miniMaxRows(
+            mode: .credit, credit: 14.2, usage: MiniMaxUsage(remainingPrompts: 120, totalPrompts: 500)
+        )
+
+        XCTAssertEqual(rows.map(\.text), ["$14.20 credit", "≈ RM63.90"])
+    }
+
+    func testPlanOnlyModeReportsPromptsWithoutCredit() {
+        let rows = MenuContent.miniMaxRows(
+            mode: .plan, credit: 14.2, usage: MiniMaxUsage(remainingPrompts: 120, totalPrompts: 500)
+        )
+
+        XCTAssertEqual(rows.map(\.text), ["120 prompts left"])
+        XCTAssertEqual(rows.map(\.style), [.value])
+    }
+
+    func testPlanOnlyModeIsExplicitWhenNoPlanExists() {
+        let rows = MenuContent.miniMaxRows(mode: .plan, credit: 14.2, usage: nil)
+
+        XCTAssertEqual(rows.map(\.text), ["Prompts unavailable"])
+    }
+
+    func testBothModeShowsBothFiguresWhenBothExist() {
+        let rows = MenuContent.miniMaxRows(
+            mode: .both, credit: 14.2, usage: MiniMaxUsage(remainingPrompts: 120, totalPrompts: 500)
+        )
+
+        XCTAssertEqual(rows.map(\.text), ["$14.20 credit", "≈ RM63.90", "120 prompts left"])
+    }
+
+    func testBothModeOmitsAMissingPlanInsteadOfAddingNoise() {
+        let rows = MenuContent.miniMaxRows(mode: .both, credit: 14.20, usage: nil)
+
+        XCTAssertEqual(rows.map(\.text), ["$14.20 credit", "≈ RM63.90"])
+    }
+
+    func testBothModeOmitsMissingCreditButKeepsPrompts() {
+        let rows = MenuContent.miniMaxRows(
+            mode: .both, credit: nil, usage: MiniMaxUsage(remainingPrompts: 40, totalPrompts: 500)
+        )
+
+        XCTAssertEqual(rows.map(\.text), ["40 prompts left"])
+    }
+
+    func testBothModeFallsBackToUnavailableWhenNothingWasFetched() {
+        let rows = MenuContent.miniMaxRows(mode: .both, credit: nil, usage: nil)
+
+        XCTAssertEqual(rows.map(\.text), ["Unavailable"])
+    }
+
+    func testCreditModeIgnoresNonFiniteCredit() {
+        let rows = MenuContent.miniMaxRows(mode: .credit, credit: .nan, usage: nil)
+
+        XCTAssertEqual(rows.map(\.text), ["Credit unavailable"])
+    }
+
+    func testDisplayModeRoundTripsThroughDefaults() {
+        let suite = UserDefaults(suiteName: "minimax-mode-\(UUID().uuidString)")!
+        suite.removePersistentDomain(forName: suite.description)
+        let preferences = ProviderDisplayPreferences(defaults: suite)
+
+        XCTAssertEqual(preferences.miniMaxDisplayMode(), .both, "existing installs keep showing both figures")
+
+        preferences.setMiniMaxDisplayMode(.plan)
+        XCTAssertEqual(ProviderDisplayPreferences(defaults: suite).miniMaxDisplayMode(), .plan)
+
+        suite.set("nonsense", forKey: "provider-minimax-display-mode")
+        XCTAssertEqual(ProviderDisplayPreferences(defaults: suite).miniMaxDisplayMode(), .both)
+    }
 }
