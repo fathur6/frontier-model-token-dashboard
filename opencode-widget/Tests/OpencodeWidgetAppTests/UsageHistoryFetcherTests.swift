@@ -108,7 +108,7 @@ final class UsageHistoryFetcherTests: XCTestCase {
 
     func testChartProjectionHasExactlyTwoColoredSeriesAndFiniteDomain() {
         let buckets = [
-            HourlyUsageBucket(hour: now, smoothedOpenAIInputTokens: 10, smoothedDeepseekInputTokens: 5),
+            HourlyUsageBucket(hour: now, openAIInputTokens: 10, deepseekInputTokens: 5),
             HourlyUsageBucket(hour: now.addingTimeInterval(3_600))
         ]
         let xDomain = now...now.addingTimeInterval(167 * 3_600)
@@ -124,16 +124,35 @@ final class UsageHistoryFetcherTests: XCTestCase {
         XCTAssertEqual(projection.xDomain, xDomain)
     }
 
-    func testOpenAIUsesHiddenAutoMaxOnY2WhileDeepSeekKeepsVisibleScale() {
-        // DeepSeek dwarfs OpenAI on the shared axis; the hidden y2 auto-max must
-        // lift the OpenAI peak to the top of the plot without changing its shape.
+    func testProjectionPlotsRealObservationsInsteadOfSmoothedValues() {
+        // The smoothed fields must not influence the plotted height any more.
+        let buckets = [
+            HourlyUsageBucket(
+                hour: now, openAIInputTokens: 10, deepseekInputTokens: 5,
+                smoothedOpenAIInputTokens: 99_999, smoothedDeepseekInputTokens: 88_888
+            )
+        ]
+        let projection = UsageHistoryChartProjection(buckets: buckets, xDomain: now...now.addingTimeInterval(3_600))
+
+        let openAI = projection.series.first { $0.provider == .openAI }!
+        let deepseek = projection.series.first { $0.provider == .deepseek }!
+        XCTAssertEqual(openAI.points[0].tokens, 10)
+        XCTAssertEqual(deepseek.points[0].tokens, 5)
+        XCTAssertEqual(projection.deepseekMaxTokens, 5)
+        XCTAssertEqual(projection.openAIMaxTokens, 10)
+    }
+
+    func testOpenAIUsesLabelledAutoMaxOnTrailingAxisWhileDeepSeekKeepsVisibleScale() {
+        // DeepSeek dwarfs OpenAI on the shared axis; the OpenAI auto-max must lift
+        // the OpenAI peak to the top of the plot, and the trailing axis must report
+        // the OpenAI scale that the normalisation implies.
         let deepseek = [1_000.0, 500, 0, 250]
         let openAI = [10.0, 4, 0, 2]
         let buckets = zip(deepseek, openAI).enumerated().map { index, pair in
             HourlyUsageBucket(
                 hour: now.addingTimeInterval(Double(index) * 3_600),
-                smoothedOpenAIInputTokens: pair.1,
-                smoothedDeepseekInputTokens: pair.0
+                openAIInputTokens: Int64(pair.1),
+                deepseekInputTokens: Int64(pair.0)
             )
         }
         let xDomain = now...now.addingTimeInterval(167 * 3_600)
@@ -143,10 +162,11 @@ final class UsageHistoryFetcherTests: XCTestCase {
         XCTAssertEqual(projection.deepseekMaxTokens, 1_000)
         XCTAssertEqual(projection.openAIMaxTokens, 10)
         XCTAssertEqual(projection.yDomain.upperBound, 1_100, accuracy: 0.0001)
+        XCTAssertTrue(projection.showsOpenAIScale)
 
         let openAISeries = projection.series.first { $0.provider == .openAI }!
         let deepseekSeries = projection.series.first { $0.provider == .deepseek }!
-        // Real token counts are preserved for accessibility.
+        // Real token counts are preserved for accessibility and tooltips.
         XCTAssertEqual(openAISeries.points.map(\.tokens), openAI)
         // OpenAI's own max lands at the top of the visible DeepSeek domain...
         XCTAssertEqual(openAISeries.points[0].plotTokens, 1_000, accuracy: 0.0001)
@@ -155,12 +175,26 @@ final class UsageHistoryFetcherTests: XCTestCase {
         XCTAssertEqual(openAISeries.points[3].plotTokens, 200, accuracy: 0.0001)
         // DeepSeek still plots on its own real scale.
         XCTAssertEqual(deepseekSeries.points.map(\.plotTokens), deepseek)
+
+        // The trailing axis labels the same gridlines in OpenAI units.
+        XCTAssertEqual(projection.axisTicks, [0, 500, 1_000])
+        XCTAssertEqual(projection.openAITokens(atPlotValue: 1_000), 10, accuracy: 0.0001)
+        XCTAssertEqual(projection.openAITokens(atPlotValue: 500), 5, accuracy: 0.0001)
+        XCTAssertEqual(projection.openAITokens(atPlotValue: 0), 0, accuracy: 0.0001)
     }
 
-    func testProjectionHandlesAllZeroAndNonFiniteValuesWithoutNaN() {
+    func testSecondaryAxisIsHiddenWhenBothProvidersShareTheSameScale() {
+        let buckets = [HourlyUsageBucket(hour: now, openAIInputTokens: 1_000, deepseekInputTokens: 1_000)]
+        let projection = UsageHistoryChartProjection(buckets: buckets, xDomain: now...now.addingTimeInterval(3_600))
+
+        XCTAssertFalse(projection.showsOpenAIScale)
+        XCTAssertEqual(projection.axisTicks, [0, 500, 1_000])
+    }
+
+    func testProjectionHandlesAllZeroAndNegativeValuesWithoutNaN() {
         let buckets = [
-            HourlyUsageBucket(hour: now, smoothedOpenAIInputTokens: .nan, smoothedDeepseekInputTokens: .infinity),
-            HourlyUsageBucket(hour: now.addingTimeInterval(3_600))
+            HourlyUsageBucket(hour: now),
+            HourlyUsageBucket(hour: now.addingTimeInterval(3_600), openAIInputTokens: -5, deepseekInputTokens: -9)
         ]
         let xDomain = now...now.addingTimeInterval(167 * 3_600)
 
@@ -176,6 +210,15 @@ final class UsageHistoryFetcherTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(point.plotTokens, 0)
             XCTAssertLessThanOrEqual(point.plotTokens, projection.yDomain.upperBound)
         }
+    }
+
+    func testProjectionSurvivesAnEmptyBucketList() {
+        let projection = UsageHistoryChartProjection(buckets: [], xDomain: now...now.addingTimeInterval(3_600))
+
+        XCTAssertTrue(projection.series.allSatisfy { $0.points.isEmpty })
+        XCTAssertEqual(projection.deepseekMaxTokens, 1)
+        XCTAssertEqual(projection.openAIMaxTokens, 1)
+        XCTAssertEqual(projection.openAITokens(atPlotValue: 1), 1, accuracy: 0.0001)
     }
 
     private func milliseconds(hoursAgo: Int) -> Int64 { Int64(now.addingTimeInterval(Double(-hoursAgo * 3_600)).timeIntervalSince1970 * 1_000) }

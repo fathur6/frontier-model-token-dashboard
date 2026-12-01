@@ -31,24 +31,32 @@ struct UsageHistoryChartProjection: Equatable, Sendable {
     /// Visible leading y-axis domain, describing the DeepSeek token scale.
     let yDomain: ClosedRange<Double>
     let xDomain: ClosedRange<Date>
-    /// Auto-max of each provider, exposed for the hidden second axis and tests.
+    /// Auto-max of each provider, exposed for the secondary axis and tests.
     let deepseekMaxTokens: Double
     let openAIMaxTokens: Double
+    /// Tick positions shared by the leading DeepSeek axis and the trailing OpenAI axis.
+    let axisTicks: [Double]
+    /// True when the two providers need separate scales, so the trailing axis is
+    /// shown. Equal maxima would only repeat the leading labels.
+    let showsOpenAIScale: Bool
 
     init(buckets: [HourlyUsageBucket], xDomain: ClosedRange<Date>) {
         func finite(_ value: Double) -> Double {
             value.isFinite ? max(0, value) : 0
         }
-        let openAITokens = buckets.map { finite($0.smoothedOpenAIInputTokens) }
-        let deepseekTokens = buckets.map { finite($0.smoothedDeepseekInputTokens) }
+        // Plot the real observations. Smoothing used to move peaks away from the
+        // hour that actually produced them, which made the chart unreadable as data.
+        let openAITokens = buckets.map { finite(Double($0.openAIInputTokens)) }
+        let deepseekTokens = buckets.map { finite(Double($0.deepseekInputTokens)) }
 
-        // Each provider gets its own zero-based auto-max. DeepSeek drives the
-        // visible leading axis; OpenAI is normalised against its own maximum and
-        // drawn on the hidden second axis so a small series stays legible.
+        // Each provider keeps its own zero-based auto-max so a small series stays
+        // legible: DeepSeek drives the leading axis, OpenAI is normalised onto its
+        // own maximum and drawn on the trailing axis, which is now labelled.
         let deepseekMax = max(1, deepseekTokens.max() ?? 0)
         let openAIMax = max(1, openAITokens.max() ?? 0)
         deepseekMaxTokens = deepseekMax
         openAIMaxTokens = openAIMax
+        showsOpenAIScale = abs(openAIMax - deepseekMax) > deepseekMax * 0.02
 
         let openAI = zip(buckets, openAITokens).map { bucket, tokens in
             UsageHistoryChartPoint(
@@ -67,6 +75,14 @@ struct UsageHistoryChartProjection: Equatable, Sendable {
         ]
         yDomain = 0...(deepseekMax * 1.1)
         self.xDomain = xDomain
+        axisTicks = [0, deepseekMax / 2, deepseekMax]
+    }
+
+    /// OpenAI token count represented by a position on the plotted scale, so the
+    /// trailing axis can label the same gridlines as the leading one.
+    func openAITokens(atPlotValue value: Double) -> Double {
+        guard deepseekMaxTokens > 0 else { return 0 }
+        return value / deepseekMaxTokens * openAIMaxTokens
     }
 }
 
@@ -103,7 +119,7 @@ struct UsageHistoryChart: View {
                         series: .value("Provider", series.provider.rawValue)
                     )
                     .foregroundStyle(by: .value("Provider", series.provider.rawValue))
-                    .interpolationMethod(.catmullRom)
+                    .interpolationMethod(.linear)
                     .lineStyle(StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
                     .accessibilityLabel("\(series.provider.rawValue), \(point.hour.formatted(date: .abbreviated, time: .shortened))")
                     .accessibilityValue("\(Int(point.tokens.rounded()).formatted(.number.notation(.compactName))) input tokens")
@@ -133,13 +149,28 @@ struct UsageHistoryChart: View {
                 }
             }
             .chartYAxis {
-                AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
+                AxisMarks(position: .leading, values: projection.axisTicks) { value in
                     AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
                         .foregroundStyle(.secondary.opacity(0.15))
                     AxisValueLabel {
                         if let tokens = value.as(Double.self) {
                             Text(tokens.formatted(.number.notation(.compactName).precision(.fractionLength(0))))
                                 .font(.system(size: 8, design: .monospaced))
+                                .foregroundStyle(Color.blue)
+                        }
+                    }
+                }
+                if projection.showsOpenAIScale {
+                    AxisMarks(position: .trailing, values: projection.axisTicks) { value in
+                        AxisValueLabel {
+                            if let plot = value.as(Double.self) {
+                                Text(
+                                    projection.openAITokens(atPlotValue: plot)
+                                        .formatted(.number.notation(.compactName).precision(.fractionLength(0)))
+                                )
+                                .font(.system(size: 8, design: .monospaced))
+                                .foregroundStyle(Color.green)
+                            }
                         }
                     }
                 }

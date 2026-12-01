@@ -104,11 +104,11 @@ enum ChartDetailTooltip {
             rows: [
                 ChartDetailTooltipRow(
                     label: "DeepSeek",
-                    value: ChartDetailTooltipFormat.tokenText(bucket.smoothedDeepseekInputTokens)
+                    value: ChartDetailTooltipFormat.tokenText(Double(bucket.deepseekInputTokens))
                 ),
                 ChartDetailTooltipRow(
                     label: "OpenAI",
-                    value: ChartDetailTooltipFormat.tokenText(bucket.smoothedOpenAIInputTokens)
+                    value: ChartDetailTooltipFormat.tokenText(Double(bucket.openAIInputTokens))
                 )
             ]
         )
@@ -411,7 +411,7 @@ struct ChartDetailView: View {
                         series: .value("Provider", series.provider.rawValue)
                     )
                     .foregroundStyle(by: .value("Provider", series.provider.rawValue))
-                    .interpolationMethod(.catmullRom)
+                    .interpolationMethod(.linear)
                     .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                 }
             }
@@ -423,7 +423,7 @@ struct ChartDetailView: View {
 
                 PointMark(
                     x: .value("Hour", hoveredBucket.hour),
-                    y: .value("DeepSeek tokens", hoveredBucket.smoothedDeepseekInputTokens)
+                    y: .value("DeepSeek tokens", Double(hoveredBucket.deepseekInputTokens))
                 )
                 .foregroundStyle(Color.blue)
                 .symbolSize(70)
@@ -432,7 +432,7 @@ struct ChartDetailView: View {
                     x: .value("Hour", hoveredBucket.hour),
                     y: .value(
                         "OpenAI tokens",
-                        hoveredBucket.smoothedOpenAIInputTokens
+                        Double(hoveredBucket.openAIInputTokens)
                             / projection.openAIMaxTokens * projection.deepseekMaxTokens
                     )
                 )
@@ -465,13 +465,28 @@ struct ChartDetailView: View {
             }
         }
         .chartYAxis {
-            AxisMarks(position: .leading, values: .automatic(desiredCount: 5)) { value in
+            AxisMarks(position: .leading, values: projection.axisTicks) { value in
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
                     .foregroundStyle(.secondary.opacity(0.15))
                 AxisValueLabel {
                     if let tokens = value.as(Double.self) {
                         Text(tokens.formatted(.number.notation(.compactName).precision(.fractionLength(0))))
                             .font(.system(size: 10, design: .monospaced))
+                            .foregroundStyle(Color.blue)
+                    }
+                }
+            }
+            if projection.showsOpenAIScale {
+                AxisMarks(position: .trailing, values: projection.axisTicks) { value in
+                    AxisValueLabel {
+                        if let plot = value.as(Double.self) {
+                            Text(
+                                projection.openAITokens(atPlotValue: plot)
+                                    .formatted(.number.notation(.compactName).precision(.fractionLength(0)))
+                            )
+                            .font(.system(size: 10, design: .monospaced))
+                            .foregroundStyle(Color.green)
+                        }
                     }
                 }
             }
