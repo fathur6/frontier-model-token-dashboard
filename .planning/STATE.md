@@ -95,6 +95,10 @@ Progress: [██████████] 100%
 - [Quick 261201-cred]: MiniMax key validation accepts either the balance endpoint or the Coding Plan endpoint, because a balance-only account returns no `modelRemains`.
 - [Quick 261201-cred]: `SingleInstanceGuard.waitUntilSoleInstance(timeout:)` waits up to two seconds for a departing predecessor so a relaunch can never leave a process with no status item.
 - [Process 2026-12-10]: Releases run "issue first, tag last" — the Linear issue is opened before the build and the project update is posted before `vX.Y.Z` is tagged, because tagging first is how the project update drifted nine releases behind. Recorded in `README.md` § Publishing a release.
+- [Quick 261210-tok]: `SolCreditModel` owns the published GPT-6.2 Sol credit rates and the pack price; `usdPerCredit` is derived from `usdPerPack / creditsPerPack`, so a pack-price change is one constant rather than a literal `0.04` in views.
+- [Quick 261210-tok]: Every tokenomics metric carries `measured` / `modelled` / `provisional` provenance — a number that came from an assumed distribution is never presented as observed.
+- [Quick 261210-tok]: QWR pools consecutive ledger snapshots only when `openai_five_hour_reset_at` is unchanged and both windows moved forward by a plausible amount; a reset boundary is excluded rather than smoothed.
+- [Quick 261210-tok]: Tokenomics reads the existing ledger only — no schema change — which leaves WCE `modelled` until the uncached/cached/output split is persisted.
 
 ### Pending Todos
 
@@ -130,6 +134,7 @@ None yet. (Linear drift resolved 2026-12-10 — see Session Continuity.)
 | 261201-b18 | Finalise the monthly report after month close, plot real hourly tokens on labelled scales, sync manifest/version, clean DMG+ZIP packaging — shipped v1.5.10 (18) | 2026-12-01 | Complete |
 | 261201-mmx | Selectable MiniMax figures (API Credit / Token Plan / Both) in Settings — shipped v1.5.11 (19) | 2026-12-01 | Complete |
 | 261201-cred | Settings reports the real credential source, MiniMax dual-endpoint validation, two-second launch guard — shipped v1.5.12 (20) | 2026-12-01 | Complete |
+| 261210-tok | Tokenomics panel (WCE / WTC / CQP / QWR) with USD at 500 credits = $20 — DAF-74, commit 7a386c9, unreleased | 2026-12-10 | Complete |
 
 ## Session Continuity
 
@@ -138,4 +143,5 @@ Resumed: 2026-12-10 — recorded the v1.5.10–v1.5.12 releases in this file, cl
 Stopped at: Published v1.5.12 (20) covering real credential-source reporting, selectable MiniMax figures and the launch guard; 1.5.12 installed locally as `/Applications/OpencodeWidgetApp.app`.
 Linear: project update `be478e14` (v1.5.12, onTrack) plus retrospective issues DAF-67–DAF-73 for every shipped release that had no record — v1.5.0 Settings, v1.5.5 report recipient + iPhone widget, v1.5.6 popup, v1.5.7–v1.5.9 placement fixes, v1.5.10 honest figures, v1.5.11 MiniMax display mode, v1.5.12 credential source. All 13 project issues are Done.
 Housekeeping: the superseded local branch `backup/dfc-local-popup` (`7111480`) was archived to `~/Documents/frontier-archive` as a verified git bundle plus a three-patch series, then deleted, so the only branch is `main`. Release hygiene is now codified as issue-first/tag-last in `README.md`.
+Feature: DAF-74 tokenomics panel implemented in `7a386c9` — four GPT-6.2 Sol metrics with USD at $0.04/credit, measured QWR and modelled WCE, 332 tests green. Not released; needs a version bump, DMG/ZIP, Linear update and tag.
 Resume file: .planning/quick/261201-cred-credential-source-reporting/261201-cred-SUMMARY.md
