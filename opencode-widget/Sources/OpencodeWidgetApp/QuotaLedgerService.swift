@@ -151,6 +151,52 @@ final class QuotaLedgerService {
         return ledger.activeOpenAIEstimatedCost(from: Self.costWindowStart(resetDate: resetDate), through: now)
     }
 
+    /// Tokenomics inputs come from the ledger alone — no new columns and no
+    /// network. Weekly consumption is the live quota reading; tokens are the
+    /// rows inside the active 168-hour window; the quota-window ratio pools
+    /// consecutive snapshots that share a 5-hour reset timestamp, so a reset
+    /// boundary never enters the sample.
+    func tokenomicsEstimate(cache: WidgetCache, now: Date = Date()) -> TokenomicsEstimate {
+        let weeklyUsed: Double? = {
+            guard let remaining = cache.openAIQuota?.remainingPercent,
+                  remaining.isFinite, (0...100).contains(remaining) else { return nil }
+            return 100 - remaining
+        }()
+
+        let resetDate = cache.openAIQuota?.resetDate ?? now
+        let windowStart = resetDate.addingTimeInterval(-SolCreditModel.cycleHours * 3_600)
+        let rows = ledger.rows(from: windowStart, to: now.addingTimeInterval(3_600))
+
+        let tokens = rows.reduce(0.0) { total, row in
+            total + Double(max(0, row.openAIInputTokens ?? 0))
+        }
+
+        var sample: [QuotaWindowDelta] = []
+        var previous: QuotaSnapshotRow?
+        for row in rows {
+            defer { previous = row }
+            guard let previous,
+                  let previousWeekly = previous.openaiPercent,
+                  let currentWeekly = row.openaiPercent,
+                  let previousFive = previous.fiveHourRemainingPercent,
+                  let currentFive = row.fiveHourRemainingPercent,
+                  previous.fiveHourResetDate == row.fiveHourResetDate
+            else { continue }
+            sample.append(QuotaWindowDelta(
+                fiveHourUsedDelta: previousFive - currentFive,
+                weeklyUsedDelta: previousWeekly - currentWeekly
+            ))
+        }
+
+        return Tokenomics.estimate(TokenomicsInputs(
+            weeklyUsedPercent: weeklyUsed,
+            observedTokens: tokens > 0 ? tokens : nil,
+            distribution: .provisional,
+            quotaWindowRatioSample: sample,
+            purchasedCredits: Tokenomics.defaultPurchasedCredits
+        ))
+    }
+
     private func sourceLabel(ds: Double?, oa: Double?) -> String {
         switch (ds, oa) {
         case (.some, .some): return "both"

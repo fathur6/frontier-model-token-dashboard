@@ -20,6 +20,7 @@ class MenuBarState {
     var hourlyUsage: [HourlyUsageBucket] = []
     var deepseekBalanceHistory: [DeepSeekBalanceSnapshot] = []
     var openAIQuotaHistory: [OpenAIQuotaSnapshot] = []
+    var tokenomics: TokenomicsEstimate?
     var lastUpdated: Date?
     private let estimatedCost: @MainActor (Date) -> Double?
 
@@ -234,6 +235,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func updateMenuState(with cache: WidgetCache) {
         MenuBarState.shared.update(with: cache)
+        MenuBarState.shared.tokenomics = QuotaLedgerService.shared.tokenomicsEstimate(cache: cache)
     }
 }
 

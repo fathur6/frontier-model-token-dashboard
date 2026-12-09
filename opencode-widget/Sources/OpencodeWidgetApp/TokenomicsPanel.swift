@@ -1,0 +1,226 @@
+import SwiftUI
+#if canImport(OpencodeWidgetShared)
+import OpencodeWidgetShared
+#endif
+
+// MARK: - Formatting
+
+enum TokenomicsFormat {
+    static func credits(_ value: Double) -> String {
+        guard value.isFinite, value >= 0 else { return "—" }
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        formatter.maximumFractionDigits = value < 100 ? 1 : 0
+        formatter.minimumFractionDigits = 0
+        return formatter.string(from: NSNumber(value: value)) ?? String(format: "%.0f", value)
+    }
+
+    static func tokens(_ value: Double) -> String {
+        guard value.isFinite, value >= 0 else { return "—" }
+        if value >= 1_000_000_000 { return String(format: "%.2fB", value / 1_000_000_000) }
+        if value >= 1_000_000 { return String(format: "%.2fM", value / 1_000_000) }
+        if value >= 1_000 { return String(format: "%.1fK", value / 1_000) }
+        return String(format: "%.0f", value)
+    }
+
+    static func percent(_ value: Double) -> String {
+        guard value.isFinite else { return "—" }
+        return String(format: "%.2f%%", value)
+    }
+
+    static func ratio(_ value: Double) -> String {
+        guard value.isFinite else { return "—" }
+        return String(format: "%.3f×", value)
+    }
+
+    static func usd(_ value: Double) -> String {
+        guard value.isFinite else { return "—" }
+        return String(format: "$%.2f", value)
+    }
+}
+
+// MARK: - Panel
+
+/// Credit economics for the ChatGPT Plus weekly quota.
+///
+/// Credit figures alone are opaque, so every tile also states what that value is
+/// worth at the purchased rate (500 credits for USD 20).
+struct TokenomicsPanel: View {
+    let estimate: TokenomicsEstimate?
+
+    private let columns = [
+        GridItem(.flexible(), spacing: 10),
+        GridItem(.flexible(), spacing: 10)
+    ]
+
+    var body: some View {
+        Group {
+            if let estimate {
+                content(estimate)
+            } else {
+                placeholder
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func content(_ estimate: TokenomicsEstimate) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("CHATGPT PLUS · GPT-6.2 SOL")
+                    .font(.caption2.weight(.medium))
+                    .tracking(0.8)
+                    .foregroundStyle(.secondary)
+
+                LazyVGrid(columns: columns, spacing: 10) {
+                    TokenomicsTile(
+                        title: "Weekly Credit Equivalent",
+                        value: TokenomicsFormat.credits(estimate.weeklyCreditEquivalent.value),
+                        detail: "cr / week",
+                        usd: "\(TokenomicsFormat.usd(estimate.weeklyQuotaUSD)) / week",
+                        provenance: estimate.weeklyCreditEquivalent.provenance,
+                        note: estimate.weeklyCreditEquivalent.note
+                    )
+                    TokenomicsTile(
+                        title: "Weekly Token Capacity",
+                        value: TokenomicsFormat.tokens(estimate.weeklyTokenCapacity.value),
+                        detail: "tokens · \(estimate.distribution.summary) mix",
+                        usd: "\(TokenomicsFormat.usd(estimate.usdPerMillionTokens)) / 1M tokens",
+                        provenance: estimate.weeklyTokenCapacity.provenance,
+                        note: estimate.weeklyTokenCapacity.note
+                    )
+                    TokenomicsTile(
+                        title: "Credit-to-Quota Parity",
+                        value: TokenomicsFormat.percent(estimate.creditToQuotaParity.value),
+                        detail: "\(TokenomicsFormat.credits(estimate.purchasedCredits)) credits",
+                        usd: TokenomicsFormat.usd(estimate.parityUSD),
+                        provenance: estimate.creditToQuotaParity.provenance,
+                        note: estimate.creditToQuotaParity.note
+                    )
+                    TokenomicsTile(
+                        title: "Quota Window Ratio",
+                        value: TokenomicsFormat.ratio(estimate.quotaWindowRatio.value),
+                        detail: "one 5 h window",
+                        usd: "≈ \(TokenomicsFormat.usd(estimate.fiveHourUSD)) per 5 h",
+                        provenance: estimate.quotaWindowRatio.provenance,
+                        note: estimate.quotaWindowRatio.note
+                    )
+                }
+
+                calibration(estimate)
+                rateFooter
+            }
+            .padding(.bottom, 4)
+        }
+    }
+
+    private func calibration(_ estimate: TokenomicsEstimate) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Calibration")
+                .font(.caption.weight(.semibold))
+            statusRow("Published credit rates", "verified")
+            statusRow(
+                "5-hour / weekly ratio",
+                estimate.quotaWindowRatio.provenance == .measured ? "measured" : "baseline"
+            )
+            statusRow(
+                "Account token telemetry",
+                estimate.weeklyCreditEquivalent.provenance == .modelled ? "in use" : "required"
+            )
+            statusRow(
+                "Weekly credit equivalence",
+                estimate.weeklyCreditEquivalent.provenance.label
+            )
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.primary.opacity(0.04))
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+
+    private func statusRow(_ label: String, _ value: String) -> some View {
+        HStack(spacing: 8) {
+            Text(label)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 8)
+            Text(value)
+                .font(.caption2.weight(.medium))
+                .monospacedDigit()
+        }
+    }
+
+    private var rateFooter: some View {
+        Text(
+            "500 credits = \(TokenomicsFormat.usd(SolCreditModel.usdPerPack)) · "
+            + "\(TokenomicsFormat.usd(SolCreditModel.usdPerCredit)) per credit · "
+            + "input 50 / cached 2.5 / output 250 credits per 1M tokens"
+        )
+        .font(.caption2)
+        .foregroundStyle(.secondary)
+    }
+
+    private var placeholder: some View {
+        VStack(spacing: 6) {
+            Image(systemName: "function")
+                .font(.system(size: 26))
+                .foregroundStyle(.secondary)
+            Text("Tokenomics needs one refresh")
+                .font(.headline)
+            Text("Credit rates and quota readings fill in after the next data refresh.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+// MARK: - Tile
+
+private struct TokenomicsTile: View {
+    let title: String
+    let value: String
+    let detail: String
+    let usd: String
+    let provenance: TokenomicsProvenance
+    let note: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                Text(title)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                Text(provenance.label)
+                    .font(.system(size: 9, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 1)
+                    .background(Color.primary.opacity(0.08))
+                    .clipShape(Capsule())
+            }
+            Text(value)
+                .font(.system(size: 26, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text(detail)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            Text(usd)
+                .font(.caption)
+                .monospacedDigit()
+                .foregroundStyle(.primary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
+        .background(Color.primary.opacity(0.06))
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .help(note)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(title): \(value), \(detail), \(usd), \(provenance.label)")
+    }
+}

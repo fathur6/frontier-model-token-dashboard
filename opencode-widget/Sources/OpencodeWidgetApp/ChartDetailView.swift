@@ -158,9 +158,16 @@ struct ChartDetailView: View {
     @State private var menuState: MenuBarState
     @State private var hoveredQuota: HoverState?
     @State private var hoveredUsage: HoverState?
+    @State private var tab: DetailTab = .charts
     @State private var windowEnd: Date?
     @State private var isFollowingLatest = true
     @State private var panAnchor: Date?
+
+    enum DetailTab: String, CaseIterable, Identifiable {
+        case charts = "Charts"
+        case tokenomics = "Tokenomics"
+        var id: String { rawValue }
+    }
 
     private struct HoverState: Equatable {
         let hour: Date
@@ -177,23 +184,28 @@ struct ChartDetailView: View {
         VStack(alignment: .leading, spacing: 12) {
             header
 
-            if isEmpty {
-                emptyState
-            } else {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 14) {
-                        quotaCard
-                        usageCard
-                    }
-                    .frame(minWidth: 680)
+            switch tab {
+            case .charts:
+                if isEmpty {
+                    emptyState
+                } else {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 14) {
+                            quotaCard
+                            usageCard
+                        }
+                        .frame(minWidth: 680)
 
-                    ScrollView {
-                        VStack(spacing: 14) {
-                            quotaCard.frame(height: 230)
-                            usageCard.frame(height: 230)
+                        ScrollView {
+                            VStack(spacing: 14) {
+                                quotaCard.frame(height: 230)
+                                usageCard.frame(height: 230)
+                            }
                         }
                     }
                 }
+            case .tokenomics:
+                TokenomicsPanel(estimate: menuState.tokenomics)
             }
 
             footer
@@ -212,15 +224,35 @@ struct ChartDetailView: View {
     private var header: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Usage & Quota")
+                Text("Frontier Dashboard")
                     .font(.title3.weight(.semibold))
-                Text("\(rangeText) · hover a point or bar to inspect it")
+                Text(subtitleText)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: 12)
+
+            Picker("View", selection: $tab) {
+                ForEach(DetailTab.allCases) { tab in
+                    Text(tab.rawValue).tag(tab)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(width: 210)
+            .fixedSize()
+
             Button("Close", action: onClose)
                 .buttonStyle(.borderless)
+        }
+    }
+
+    private var subtitleText: String {
+        switch tab {
+        case .charts:
+            return "\(rangeText) · hover a point or bar to inspect it"
+        case .tokenomics:
+            return "Credit economics at \(TokenomicsFormat.usd(SolCreditModel.usdPerCredit)) per credit · 168 h window"
         }
     }
 
@@ -231,7 +263,7 @@ struct ChartDetailView: View {
             Text("Drag either chart or use the arrows to pan · Esc closes")
                 .font(.caption2)
             Spacer(minLength: 8)
-            if canPan {
+            if tab == .charts, canPan {
                 Button { shiftWindow(byHours: -24) } label: {
                     Image(systemName: "chevron.left")
                 }
