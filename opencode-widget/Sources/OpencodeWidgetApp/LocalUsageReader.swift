@@ -213,12 +213,33 @@ struct LocalUsageReader: Sendable {
     }
 
     static func estimatedCost(model: String, values: [Int64]) -> Double? {
+        // A published list price wins when the model has one; anything newer is
+        // costed from purchased credits, which is what this account actually pays.
+        if let listed = listPriceCost(model: model, values: values) { return listed }
+        return creditCost(values: values)
+    }
+
+    private static func listPriceCost(model: String, values: [Int64]) -> Double? {
         let rates: [String: [Double]] = [
             "gpt-5.6-sol": [4, 0.4, 5, 20], "gpt-5.6-terra": [2, 0.2, 2.5, 12],
             "gpt-5.6-luna": [0.2, 0.02, 0.25, 1.2]
         ]
         guard let rate = rates[model] else { return nil }
         return zip(values, rate).reduce(0) { $0 + Double($1.0) * $1.1 } / 1_000_000
+    }
+
+    /// USD value of a token mix at the purchased credit rate (500 credits for
+    /// USD 20). Cache writes are billed as uncached input because the published
+    /// credit table has no separate cache-write category.
+    static func creditCost(values: [Int64]) -> Double? {
+        guard values.count == 4 else { return nil }
+        let uncached = Double(values[0]) + Double(values[2])
+        let cached = Double(values[1])
+        let output = Double(values[3])
+        guard let credits = SolCreditModel.credits(
+            uncachedInput: uncached, cachedInput: cached, output: output
+        ) else { return nil }
+        return SolCreditModel.usd(forCredits: credits)
     }
 
     private struct CodexEvent {

@@ -276,8 +276,11 @@ public final class QuotaLedger {
 
     public func activeOpenAIEstimatedCost(from start: Date, through end: Date) -> Double? {
         guard let db else { return nil }
+        // Hours recorded before a model had a price carry NULL cost. Summing only
+        // the priced hours beats blanking the whole figure: the total then grows
+        // as new observations land, and "unavailable" still means "nothing priced".
         let sql = """
-            SELECT CASE WHEN SUM(CASE WHEN openai_input_tokens IS NOT NULL AND openai_estimated_cost_usd IS NULL THEN 1 ELSE 0 END) > 0
+            SELECT CASE WHEN SUM(CASE WHEN openai_estimated_cost_usd IS NOT NULL THEN 1 ELSE 0 END) = 0
               THEN NULL ELSE COALESCE(SUM(openai_estimated_cost_usd), 0) END
             FROM quota_snapshots WHERE hour >= ? AND hour <= ?
             """

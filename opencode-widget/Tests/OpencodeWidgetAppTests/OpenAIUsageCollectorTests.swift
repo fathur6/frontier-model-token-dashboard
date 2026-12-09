@@ -20,7 +20,7 @@ final class OpenAIUsageCollectorTests: XCTestCase {
         root = nil
     }
 
-    func testHourlyTotalCountsUnknownModelsButMarksMixedPriceUnavailable() {
+    func testHourlyTotalCountsAndPricesUnknownModelsFromCredits() {
         let hour = Date(timeIntervalSince1970: 0)
         let samples = [
             OpenAIUsageSample(hour: hour, modelID: "gpt-5.6-terra", inputTokens: 1_000_000, cachedInputTokens: 0, cacheWriteTokens: 0, outputTokens: 0, source: .openCode, sessionID: "a"),
@@ -28,7 +28,9 @@ final class OpenAIUsageCollectorTests: XCTestCase {
         ]
 
         XCTAssertEqual(OpenAIUsageCollector.aggregate(samples)[hour]?.inputTokens, 2_000_000)
-        XCTAssertNil(OpenAIUsageCollector.aggregate(samples)[hour]?.estimatedCostUSD)
+        // A model without a list price is costed from purchased credits now, so the
+        // hour is no longer "mixed and unpriced": $2 list + 50 credits ($2).
+        XCTAssertEqual(OpenAIUsageCollector.aggregate(samples)[hour]?.estimatedCostUSD, 4)
         XCTAssertEqual(OpenAIUsageCollector.aggregate([samples[0]])[hour]?.estimatedCostUSD, 2)
     }
 

@@ -74,7 +74,8 @@ final class LocalUsageReaderTests: XCTestCase {
         XCTAssertFalse(result.hasFailures)
         XCTAssertEqual(result.observations.count, 2)
         XCTAssertEqual(result.observations.first { $0.provider == .openAI }?.tokens, 120)
-        XCTAssertNil(result.observations.first { $0.provider == .openAI }?.estimatedCostUSD)
+        // Unpriced models are costed from purchased credits rather than left nil.
+        XCTAssertNotNil(result.observations.first { $0.provider == .openAI }?.estimatedCostUSD)
         XCTAssertEqual(result.observations.first { $0.provider == .deepseek }?.tokens, 25)
     }
 
@@ -98,7 +99,8 @@ final class LocalUsageReaderTests: XCTestCase {
         XCTAssertFalse(result.hasFailures)
         XCTAssertEqual(result.observations.filter { $0.provider == .openAI }.map(\.tokens), [10])
         XCTAssertEqual(result.observations.filter { $0.provider == .deepseek }.map(\.tokens), [25])
-        XCTAssertNil(result.observations.first { $0.provider == .openAI }?.estimatedCostUSD)
+        // Unpriced models are costed from purchased credits rather than left nil.
+        XCTAssertNotNil(result.observations.first { $0.provider == .openAI }?.estimatedCostUSD)
     }
 
     func testCodexCumulativeBaselineBeforeWindowArchiveCopiesAndReplayedTotals() throws {
@@ -240,5 +242,31 @@ final class LocalUsageReaderTests: XCTestCase {
         let result = reader().fetch()
         XCTAssertEqual(result.batches.first{$0.source == .hermes}?.availability,.failed)
         XCTAssertTrue(result.observations.isEmpty)
+    }
+
+    // MARK: - Pricing
+
+    func testKnownModelKeepsItsListPrice() {
+        // gpt-5.6-sol input is $4 per million under the existing list-price path.
+        XCTAssertEqual(
+            LocalUsageReader.estimatedCost(model: "gpt-5.6-sol", values: [1_000_000, 0, 0, 0]) ?? .nan,
+            4.0, accuracy: 1e-9
+        )
+    }
+
+    func testUnpricedModelIsCostedFromPurchasedCredits() throws {
+        // 1M uncached input (50) + 1M cached (2.5) + 1M output (250) = 302.5 credits,
+        // and 302.5 credits at 500-for-$20 is $12.10.
+        let cost = try XCTUnwrap(
+            LocalUsageReader.estimatedCost(model: "gpt-6.2-sol", values: [1_000_000, 1_000_000, 0, 1_000_000])
+        )
+        XCTAssertEqual(cost, 12.10, accuracy: 1e-9)
+    }
+
+    func testCacheWritesBillAsUncachedInputForUnpricedModels() throws {
+        let withWrite = try XCTUnwrap(LocalUsageReader.creditCost(values: [1_000_000, 0, 1_000_000, 0]))
+        let asInput = try XCTUnwrap(LocalUsageReader.creditCost(values: [2_000_000, 0, 0, 0]))
+        XCTAssertEqual(withWrite, asInput, accuracy: 1e-12)
+        XCTAssertEqual(withWrite, 100 * SolCreditModel.usdPerCredit, accuracy: 1e-9)
     }
 }

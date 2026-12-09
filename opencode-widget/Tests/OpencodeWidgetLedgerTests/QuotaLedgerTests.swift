@@ -121,6 +121,25 @@ final class QuotaLedgerTests: XCTestCase {
         )
     }
 
+    func testActiveOpenAICostSumsPricedHoursAndIgnoresUnpricedOnes() {
+        let hour = Date(timeIntervalSince1970: 1_800_000_000)
+        // An hour recorded before the model had a price.
+        ledger.record(hour: hour, deepseekUSD: nil, openaiPercent: nil, openAIInputTokens: 120, openAIEstimatedCostUSD: nil, source: "usage")
+        ledger.record(hour: hour.addingTimeInterval(3_600), deepseekUSD: nil, openaiPercent: nil, openAIInputTokens: 80, openAIEstimatedCostUSD: 1.25, source: "usage")
+
+        XCTAssertEqual(
+            ledger.activeOpenAIEstimatedCost(from: hour, through: hour.addingTimeInterval(3_600)),
+            1.25
+        )
+    }
+
+    func testActiveOpenAICostStaysUnavailableWhenNothingIsPriced() {
+        let hour = Date(timeIntervalSince1970: 1_800_000_000)
+        ledger.record(hour: hour, deepseekUSD: nil, openaiPercent: nil, openAIInputTokens: 120, openAIEstimatedCostUSD: nil, source: "usage")
+
+        XCTAssertNil(ledger.activeOpenAIEstimatedCost(from: hour, through: hour))
+    }
+
     func testMigrationPreservesOriginalAndCurrentSchemaRawValuesOnEveryReopen() throws {
         for current in [false, true] {
             let path = dbPath + (current ? "-current" : "-original")

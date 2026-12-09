@@ -11,6 +11,8 @@
 		01F77A1B1F071BE48193AF5A /* UsageHistoryFetcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F719CE050DFA461FB66FEC8 /* UsageHistoryFetcher.swift */; };
 		241926188A6E505F83C4EE7B /* DeepSeekRemainingChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD25B4F10876E303DB626E74 /* DeepSeekRemainingChart.swift */; };
 		2814AD6449D70940E5723C67 /* LocalUsageReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D0ABDAF1F59704DDB61FB59 /* LocalUsageReader.swift */; };
+		30BB72CD568FD2E101DD2B89 /* TokenomicsPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4466302EA47752AFED54ED65 /* TokenomicsPanel.swift */; };
+		3225AEBFD883BDF02552DAEC /* Tokenomics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92D9D856CD44DCB27DA292DF /* Tokenomics.swift */; };
 		329E71CD87E57EDE3A994D12 /* ChartDetailWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6859BA2E3A3EEBBA650CC20 /* ChartDetailWindow.swift */; };
 		34564DE4759F053D255EE581 /* ProviderSetupCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59B74185897351685BDB9AAC /* ProviderSetupCoordinator.swift */; };
 		4F7BE9F4689252E46690542A /* ChartWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = D49D22C70D4C9FA58866CDF4 /* ChartWindow.swift */; };
@@ -54,6 +56,7 @@
 		2F186BCE7084D37E7240C12B /* ProviderCredentialStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProviderCredentialStore.swift; sourceTree = "<group>"; };
 		300669BA592C39DEFFEB416B /* UpdateChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateChecker.swift; sourceTree = "<group>"; };
 		3AC2FD74C456F10F6DF32BF2 /* DashboardPanels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardPanels.swift; sourceTree = "<group>"; };
+		4466302EA47752AFED54ED65 /* TokenomicsPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenomicsPanel.swift; sourceTree = "<group>"; };
 		51F49427C2E704920BB39BC6 /* Resources */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Resources; path = OpencodeWidgetApp/Resources; sourceTree = SOURCE_ROOT; };
 		59B74185897351685BDB9AAC /* ProviderSetupCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProviderSetupCoordinator.swift; sourceTree = "<group>"; };
 		5D411F9C4A2DCADC9505ECCB /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
@@ -63,6 +66,7 @@
 		711320B0D3258720311ED9F3 /* DataFetcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataFetcher.swift; sourceTree = "<group>"; };
 		7D0ABDAF1F59704DDB61FB59 /* LocalUsageReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalUsageReader.swift; sourceTree = "<group>"; };
 		8F719CE050DFA461FB66FEC8 /* UsageHistoryFetcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageHistoryFetcher.swift; sourceTree = "<group>"; };
+		92D9D856CD44DCB27DA292DF /* Tokenomics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tokenomics.swift; sourceTree = "<group>"; };
 		A92A28C9BA1A04D21C7E4A54 /* SingleInstanceGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SingleInstanceGuard.swift; sourceTree = "<group>"; };
 		BD25B4F10876E303DB626E74 /* DeepSeekRemainingChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepSeekRemainingChart.swift; sourceTree = "<group>"; };
 		C81D6CB5A6E5D9EA8F8967B4 /* ProviderCredentialResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProviderCredentialResolver.swift; sourceTree = "<group>"; };
@@ -98,6 +102,7 @@
 				0D7C764A8EA855A5C02F27E8 /* QuotaLedgerService.swift */,
 				19E8F206D00F9FF5F8046316 /* QuotaResetBar.swift */,
 				A92A28C9BA1A04D21C7E4A54 /* SingleInstanceGuard.swift */,
+				4466302EA47752AFED54ED65 /* TokenomicsPanel.swift */,
 				300669BA592C39DEFFEB416B /* UpdateChecker.swift */,
 				6E00851A8A0E864B3CA65306 /* UsageHistoryChart.swift */,
 				8F719CE050DFA461FB66FEC8 /* UsageHistoryFetcher.swift */,
@@ -126,6 +131,7 @@
 				C81D6CB5A6E5D9EA8F8967B4 /* ProviderCredentialResolver.swift */,
 				2F186BCE7084D37E7240C12B /* ProviderCredentialStore.swift */,
 				68ACA9AECFC421DF2FE6E3FF /* ProviderDisplayPreferences.swift */,
+				92D9D856CD44DCB27DA292DF /* Tokenomics.swift */,
 			);
 			name = OpencodeWidgetShared;
 			path = Sources/OpencodeWidgetShared;
@@ -268,6 +274,8 @@
 				8EFBBB6AB74D674F77C06142 /* QuotaResetBar.swift in Sources */,
 				976BEED16D16E7D9A728DFD8 /* QuotaSnapshotRow.swift in Sources */,
 				B55E0CB16042A2C5F79ADCD3 /* SingleInstanceGuard.swift in Sources */,
+				3225AEBFD883BDF02552DAEC /* Tokenomics.swift in Sources */,
+				30BB72CD568FD2E101DD2B89 /* TokenomicsPanel.swift in Sources */,
 				B0D76036C62F93370A49FA52 /* UpdateChecker.swift in Sources */,
 				56E338E3EEB1E303883F6A7E /* UsageHistoryChart.swift in Sources */,
 				01F77A1B1F071BE48193AF5A /* UsageHistoryFetcher.swift in Sources */,
