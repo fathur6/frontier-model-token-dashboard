@@ -97,7 +97,7 @@ Progress: [██████████] 100%
 
 ### Pending Todos
 
-- [ ] Record v1.5.3–v1.5.12 in Linear. The "Frontier Model Token Dashboard" project update stops at v1.5.2 (2026-10-25) and has only 6 issues, all Done; nine shipped releases (rename, settings fixes, iPhone widget, monthly report recipient, chart popup, MiniMax units, display mode, credential source) have no issue or update entry.
+None yet. (Linear drift resolved 2026-12-10 — see Session Continuity.)
 
 ### Blockers/Concerns
 
@@ -133,6 +133,7 @@ Progress: [██████████] 100%
 ## Session Continuity
 
 Last session: 2026-12-10T00:00:00+0800
-Resumed: 2026-12-10 — recorded the v1.5.10–v1.5.12 releases in this file (previously stale at v1.5.9); repository root cleaned with `core.fileMode false` and `.DS_Store` untracked.
+Resumed: 2026-12-10 — recorded the v1.5.10–v1.5.12 releases in this file, cleaned the repository root with `core.fileMode false` and untracked `.DS_Store`, reset the stale clone onto `origin/main`, and backfilled Linear.
 Stopped at: Published v1.5.12 (20) covering real credential-source reporting, selectable MiniMax figures and the launch guard; 1.5.12 installed locally as `/Applications/OpencodeWidgetApp.app`.
+Linear: project update `be478e14` (v1.5.12, onTrack) plus retrospective issues DAF-67–DAF-73 for every shipped release that had no record — v1.5.0 Settings, v1.5.5 report recipient + iPhone widget, v1.5.6 popup, v1.5.7–v1.5.9 placement fixes, v1.5.10 honest figures, v1.5.11 MiniMax display mode, v1.5.12 credential source. All 13 project issues are Done.
 Resume file: .planning/quick/261201-cred-credential-source-reporting/261201-cred-SUMMARY.md
