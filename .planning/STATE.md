@@ -100,6 +100,7 @@ Progress: [██████████] 100%
 - [Quick 261210-tok]: QWR pools consecutive ledger snapshots only when `openai_five_hour_reset_at` is unchanged and both windows moved forward by a plausible amount; a reset boundary is excluded rather than smoothed.
 - [Quick 261210-tok]: Tokenomics reads the existing ledger only — no schema change — which leaves WCE `modelled` until the uncached/cached/output split is persisted.
 - [DAF-75 2026-12-10]: The iOS companion and Scriptable widget are withdrawn on Aman's instruction while a different approach is developed. The macOS app, quota ledger, monthly report and update checker are untouched; the removed code stays in git history and can be restored from commit `c9039f7`.
+- [DAF-76 2026-12-10]: OpenAI cost is estimated from purchased credits (`credits × $0.04`) whenever a model has no list price, because this account pays for credits rather than API tokens. The ledger sums the hours it can price instead of returning nil for one unpriced hour.
 
 ### Pending Todos
 
