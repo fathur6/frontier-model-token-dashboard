@@ -19,7 +19,6 @@ macOS menu bar app that tracks DeepSeek, MiniMax and ChatGPT Plus usage in one p
 - Durable 12-month ledger: every hourly quota snapshot is stored in a local SQLite database and survives app rebuilds and restarts. The Quota chart history is seeded from this ledger each refresh.
 - Click-to-expand charts: pressing either chart opens a floating window at 70% of the screen with Quota on the left and Usage on the right. Hovering a line marks the point and shows its values; hovering a consumption bar highlights it and reports its token count.
 - Month-end report: on the last calendar day of each month, a summary plus the month's snapshot data is emailed and archived locally. The recipient is configured in **Settings → Monthly report**; no email is sent until a valid address is entered.
-- Optional local iPhone Home Screen widget: a separate read-only companion serves an authenticated HTTPS projection of the existing cache to Scriptable. The dashboard itself is unchanged and no provider credentials reach the phone. An opt-in hourly iCloud snapshot keeps the widget updating away from home. See [docs/local-widget/README.md](docs/local-widget/README.md).
 
 ## Example
 
@@ -124,8 +123,11 @@ See [docs/releases/v1.5.2.md](docs/releases/v1.5.2.md) for release notes.
 **Settings → Monthly report** now owns the month-end email: an enable toggle
 and a recipient field, stored locally and applied on the next refresh. The
 report is sent only when the address is valid; there is no hardcoded recipient
-anymore. Provider settings also apply to the live menu immediately, and the
-opt-in local iPhone widget (companion API + Scriptable) ships in this release.
+anymore. Provider settings also apply to the live menu immediately.
+
+> **Withdrawn 2026-12-10:** this release also shipped an opt-in iPhone
+> companion and Scriptable widget. That surface has been removed while a
+> different approach is developed; the code remains in git history.
 
 See [docs/releases/v1.5.5.md](docs/releases/v1.5.5.md) for release notes.
 

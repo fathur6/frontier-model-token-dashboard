@@ -5,8 +5,7 @@ opencode-widget/build/
 *.dmg
 .DS_Store
 
-# Local iPhone widget companion: never commit secrets or local certificates.
-companion/.state/
+# Never commit secrets or local certificates.
 *.pem
 *.key
 *.p12
