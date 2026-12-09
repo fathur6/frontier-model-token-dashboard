@@ -5,10 +5,10 @@ milestone_name: milestone
 current_phase: 05
 current_phase_name: settings-provider-display-preferences
 status: complete
-stopped_at: Completed quick task 260918-rkx v1.5.0 release and deployment
-last_updated: "2026-09-18T13:06:48.374Z"
-last_activity: 2026-09-18
-last_activity_desc: Phase 05 complete
+stopped_at: Published v1.5.12 (build 20) covering credential-source reporting, selectable MiniMax figures and the launch guard
+last_updated: "2026-12-10T00:00:00.000Z"
+last_activity: 2026-12-01
+last_activity_desc: v1.5.12 released and installed
 progress:
   total_phases: 5
   completed_phases: 1
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-08-09)
 Phase: 05 (settings-provider-display-preferences) — COMPLETE
 Plan: 5 of 5
 Status: Phase complete — verified (human gate approved 2026-09-18)
-Last activity: 2026-09-18 — Phase 05 complete
+Last activity: 2026-12-01 — v1.5.12 (build 20) released and installed
 
 Progress: [██████████] 100%
 
@@ -88,10 +88,16 @@ Progress: [██████████] 100%
 - [Phase 05]: Inspect Keychain metadata only; never copy, render, log, or persist secret values in verification evidence.
 - [Phase 05]: Record the approved human verification explicitly rather than weakening any requirement when a native behavior cannot be automated.
 - [Phase Quick 260918-rkx]: Release provenance uses only the freshly downloaded GitHub asset after SHA-256 comparison with the exact locally verified package. — Keeps the public package, GitHub release, and deployed bundle traceably identical without exposing local data.
+- [Quick 261201-b18]: The monthly report reports the most recent **completed** month on the first successful refresh after month end and retries until sent, oldest first — never on the last calendar day, so the CSV is final and a sleeping Mac catches up one month per refresh.
+- [Quick 261201-b18]: Charts plot real `openAIInputTokens` / `deepseekInputTokens`; OpenAI keeps its own auto-max but on a labelled trailing axis, hidden only when both maxima agree within 2%.
+- [Quick 261201-mmx]: `ProviderDisplayPreferences.MiniMaxDisplayMode` (`credit` / `plan` / `both`, default `both`) drives one row model shared by layout and live update; a figure the account does not have is omitted in `both` rather than printed as unavailable.
+- [Quick 261201-cred]: `ProviderCredentialResolver.resolveWithOrigin(_:)` is the single precedence implementation; `resolve(_:)` delegates to it so Settings can report `widgetKeychain` vs `openCodeAuthFile` from the same decision the app acts on.
+- [Quick 261201-cred]: MiniMax key validation accepts either the balance endpoint or the Coding Plan endpoint, because a balance-only account returns no `modelRemains`.
+- [Quick 261201-cred]: `SingleInstanceGuard.waitUntilSoleInstance(timeout:)` waits up to two seconds for a departing predecessor so a relaunch can never leave a process with no status item.
 
 ### Pending Todos
 
-None yet.
+- [ ] Record v1.5.3–v1.5.12 in Linear. The "Frontier Model Token Dashboard" project update stops at v1.5.2 (2026-10-25) and has only 6 issues, all Done; nine shipped releases (rename, settings fixes, iPhone widget, monthly report recipient, chart popup, MiniMax units, display mode, credential source) have no issue or update entry.
 
 ### Blockers/Concerns
 
@@ -120,9 +126,13 @@ None yet.
 | 261130-vis | Make the Monthly report email visible in Settings (tall window) | 2026-11-30 | Complete |
 | 261130-anchor | Anchor the chart popup top-right and cap its size | 2026-11-30 | Complete |
 | 261130-settings | Move Settings to the top, shrink empty space, persist the report email | 2026-11-30 | Complete |
+| 261201-b18 | Finalise the monthly report after month close, plot real hourly tokens on labelled scales, sync manifest/version, clean DMG+ZIP packaging — shipped v1.5.10 (18) | 2026-12-01 | Complete |
+| 261201-mmx | Selectable MiniMax figures (API Credit / Token Plan / Both) in Settings — shipped v1.5.11 (19) | 2026-12-01 | Complete |
+| 261201-cred | Settings reports the real credential source, MiniMax dual-endpoint validation, two-second launch guard — shipped v1.5.12 (20) | 2026-12-01 | Complete |
 
 ## Session Continuity
 
-Last session: 2026-11-30T19:52:00+0800
-Stopped at: Published v1.5.9 (15) covering the anchored chart popup, top-left Settings and the persisted monthly-report email; installed 1.5.9 locally and verified the published asset checksum.
-Resume file: .planning/quick/261109-luw-local-iphone-usage-widget/261109-luw-SUMMARY.md
+Last session: 2026-12-10T00:00:00+0800
+Resumed: 2026-12-10 — recorded the v1.5.10–v1.5.12 releases in this file (previously stale at v1.5.9); repository root cleaned with `core.fileMode false` and `.DS_Store` untracked.
+Stopped at: Published v1.5.12 (20) covering real credential-source reporting, selectable MiniMax figures and the launch guard; 1.5.12 installed locally as `/Applications/OpencodeWidgetApp.app`.
+Resume file: .planning/quick/261201-cred-credential-source-reporting/261201-cred-SUMMARY.md
