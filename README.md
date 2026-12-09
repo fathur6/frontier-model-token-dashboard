@@ -159,15 +159,31 @@ See [docs/releases/v1.5.9.md](docs/releases/v1.5.9.md) for release notes.
 
 ## Publishing a release
 
-1. Bump `CFBundleShortVersionString` / `CFBundleVersion` in
-   `opencode-widget/project.yml`, `opencode-widget/OpencodeWidgetApp/Info.plist`
-   and `OpencodeWidgetApp.xcodeproj/project.pbxproj` (never lower the build).
-2. Run `swift test`, then a Release build, then `opencode-widget/package-dmg.sh`.
-3. Update `version.json` at the repository root with the new `latest`, `build`,
-   GitHub release `url` and a one-line `notes` summary. Commit it with the code.
-4. Tag `vX.Y.Z`, push, and publish the GitHub release with the DMG attached.
-5. Existing installs see the prompt within a day (or on the next launch after
-   that interval) and can update from the release page.
+**The tag is the last step.** Tagging before Linear is updated is exactly how the
+project update fell nine releases behind (v1.5.3–v1.5.12, backfilled 2026-12-10).
+Follow this order:
+
+1. **Open the issue first.** Create or copy the Linear issue in *Frontier Model
+   Token Dashboard* and set it to Todo, with the request and acceptance criteria.
+   The commit and the record then describe the same thing.
+2. **Bump the version** in `opencode-widget/project.yml`,
+   `opencode-widget/OpencodeWidgetApp/Info.plist` and
+   `OpencodeWidgetApp.xcodeproj/project.pbxproj` (never lower the build).
+3. **Verify.** Run `swift test` (all four bundles green), then a Release build,
+   then `package-dmg.sh` and `package-zip.sh`. Record both SHA-256 values and
+   confirm strict codesign verification with zero AppleDouble entries.
+4. **Install over the running app** and confirm the ledger, cache and history
+   survived.
+5. **Record in Linear before publishing.** Post the project update with
+   *Delivered / Verification (checksums) / Health rationale / Limits & next*, and
+   set the issue to Done.
+6. **Only now publish.** Update `version.json` (`latest`, `build`, `url`,
+   `notes`), commit it with the code, tag `vX.Y.Z`, push, and publish the GitHub
+   release with the DMG attached.
+7. **Close the loop.** Attach the release URL to the issue. Existing installs see
+   the update prompt within a day (or on the next launch after that interval).
+
+If step 5 is skipped, step 6 does not happen. That is the point of the order.
 
 
 ## API Approach
