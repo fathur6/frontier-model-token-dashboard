@@ -148,4 +148,5 @@ Housekeeping: the superseded local branch `backup/dfc-local-popup` (`7111480`) w
 Feature: DAF-74 tokenomics panel implemented in `7a386c9` — four GPT-6.2 Sol metrics with USD at $0.04/credit, measured QWR and modelled WCE, 332 tests green. Not released; needs a version bump, DMG/ZIP, Linear update and tag.
 Removed: DAF-75 withdrew the iOS companion, Scriptable widget and their docs (22 files) at Aman's request; macOS behaviour unchanged.
 Released v1.5.13 (build 21) on 2026-12-10 via the tag-last checklist: 337 tests green, DMG `611d20d9…` and ZIP `321e5f5a…` verified, manifest pushed to `main` before the tag, and this Mac updated from the published GitHub asset with `quota.db` intact at 1,323 rows.
+Windows: DAF-84 scaffold + DAF-85 live provider reads pushed (0539f36); Rust 1.100.1 installed locally; no Windows installer built yet.
 Resume file: .planning/quick/261201-cred-credential-source-reporting/261201-cred-SUMMARY.md
