@@ -20,6 +20,7 @@
 		530AD7BBD8D39E36832802D7 /* LocalUsage.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9B7995413873DCF4CA08B8E /* LocalUsage.swift */; };
 		54803B2FD95DE4636061679D /* QuotaMonthlyReporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D0425B2060EF56D0B385252 /* QuotaMonthlyReporter.swift */; };
 		56E338E3EEB1E303883F6A7E /* UsageHistoryChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E00851A8A0E864B3CA65306 /* UsageHistoryChart.swift */; };
+		699DD2988C1BEA8A4540B8BB /* UsageWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE5E58EAAE306F15E6EA1C42 /* UsageWindow.swift */; };
 		6DCAA42AF8C20B9FF53AC509 /* Resources in Resources */ = {isa = PBXBuildFile; fileRef = 51F49427C2E704920BB39BC6 /* Resources */; };
 		75040126C34521ADF64424E2 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D411F9C4A2DCADC9505ECCB /* Models.swift */; };
 		77208FF5C1484172434F8650 /* DeepSeekUsageCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 219662771A29BCB469AD2543 /* DeepSeekUsageCollector.swift */; };
@@ -70,6 +71,7 @@
 		A92A28C9BA1A04D21C7E4A54 /* SingleInstanceGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SingleInstanceGuard.swift; sourceTree = "<group>"; };
 		BD25B4F10876E303DB626E74 /* DeepSeekRemainingChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepSeekRemainingChart.swift; sourceTree = "<group>"; };
 		C81D6CB5A6E5D9EA8F8967B4 /* ProviderCredentialResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProviderCredentialResolver.swift; sourceTree = "<group>"; };
+		CE5E58EAAE306F15E6EA1C42 /* UsageWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageWindow.swift; sourceTree = "<group>"; };
 		D0F26C5214DD65B6A022CB5E /* OpenAIUsageCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenAIUsageCollector.swift; sourceTree = "<group>"; };
 		D49D22C70D4C9FA58866CDF4 /* ChartWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartWindow.swift; sourceTree = "<group>"; };
 		D650BB94EC0BBFC2C7DB3D2A /* QuotaSnapshotRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuotaSnapshotRow.swift; sourceTree = "<group>"; };
@@ -132,6 +134,7 @@
 				2F186BCE7084D37E7240C12B /* ProviderCredentialStore.swift */,
 				68ACA9AECFC421DF2FE6E3FF /* ProviderDisplayPreferences.swift */,
 				92D9D856CD44DCB27DA292DF /* Tokenomics.swift */,
+				CE5E58EAAE306F15E6EA1C42 /* UsageWindow.swift */,
 			);
 			name = OpencodeWidgetShared;
 			path = Sources/OpencodeWidgetShared;
@@ -279,6 +282,7 @@
 				B0D76036C62F93370A49FA52 /* UpdateChecker.swift in Sources */,
 				56E338E3EEB1E303883F6A7E /* UsageHistoryChart.swift in Sources */,
 				01F77A1B1F071BE48193AF5A /* UsageHistoryFetcher.swift in Sources */,
+				699DD2988C1BEA8A4540B8BB /* UsageWindow.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -411,13 +415,13 @@
 				CODE_SIGN_ENTITLEMENTS = OpencodeWidgetApp/Entitlements.plist;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 22;
+				CURRENT_PROJECT_VERSION = 23;
 				INFOPLIST_FILE = OpencodeWidgetApp/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.5.14;
+				MARKETING_VERSION = 1.5.15;
 				PRODUCT_BUNDLE_IDENTIFIER = com.opencode.widget.app;
 				SDKROOT = macosx;
 			};
@@ -430,13 +434,13 @@
 				CODE_SIGN_ENTITLEMENTS = OpencodeWidgetApp/Entitlements.plist;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 22;
+				CURRENT_PROJECT_VERSION = 23;
 				INFOPLIST_FILE = OpencodeWidgetApp/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.5.14;
+				MARKETING_VERSION = 1.5.15;
 				PRODUCT_BUNDLE_IDENTIFIER = com.opencode.widget.app;
 				SDKROOT = macosx;
 			};

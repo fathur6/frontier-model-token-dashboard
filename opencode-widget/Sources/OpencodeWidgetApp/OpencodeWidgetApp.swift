@@ -21,6 +21,7 @@ class MenuBarState {
     var deepseekBalanceHistory: [DeepSeekBalanceSnapshot] = []
     var openAIQuotaHistory: [OpenAIQuotaSnapshot] = []
     var tokenomics: TokenomicsEstimate?
+    var usageSummary: UsageWindowSummary?
     /// Which tab the expanded panel shows; the OpenAI card and the charts set it.
     var chartDetailTab: ChartDetailTab = .charts
     var lastUpdated: Date?
@@ -239,6 +240,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private func updateMenuState(with cache: WidgetCache) {
         MenuBarState.shared.update(with: cache)
         MenuBarState.shared.tokenomics = QuotaLedgerService.shared.tokenomicsEstimate(cache: cache)
+        MenuBarState.shared.usageSummary = QuotaLedgerService.shared.usageSummary(cache: cache)
     }
 }
 

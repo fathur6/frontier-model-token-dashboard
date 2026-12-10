@@ -177,6 +177,16 @@ a different approach is developed; the macOS dashboard is unchanged.
 
 See [docs/releases/v1.5.13.md](docs/releases/v1.5.13.md) for release notes.
 
+### v1.5.15: Usage block under the metrics
+
+The Tokenomics panel gained a **USAGE · THIS WEEK** block: tokens processed,
+active hours of 168, average per active hour and the peak hour, all measured
+from the local Codex, OpenCode and Hermes token logs. It is labelled
+`local telemetry` and says so plainly — ChatGPT's account analytics have no API,
+so this is what the app can prove rather than what the website displays.
+
+See [docs/releases/v1.5.15.md](docs/releases/v1.5.15.md) for release notes.
+
 ## Publishing a release
 **The tag is the last step.** Tagging before Linear is updated is exactly how the
 project update fell nine releases behind (v1.5.3–v1.5.12, backfilled 2026-12-10).

@@ -197,6 +197,17 @@ final class QuotaLedgerService {
         ))
     }
 
+    /// What this account processed inside the active weekly window, measured from
+    /// the same ledger rows the tokenomics estimate uses.
+    func usageSummary(cache: WidgetCache, now: Date = Date()) -> UsageWindowSummary {
+        let resetDate = cache.openAIQuota?.resetDate ?? now
+        let windowStart = resetDate.addingTimeInterval(-SolCreditModel.cycleHours * 3_600)
+        let rows = ledger.rows(from: windowStart, to: now.addingTimeInterval(3_600))
+        return UsageWindow.summarize(
+            rows.map { (hour: $0.hour, tokens: Double(max(0, $0.openAIInputTokens ?? 0))) }
+        )
+    }
+
     private func sourceLabel(ds: Double?, oa: Double?) -> String {
         switch (ds, oa) {
         case (.some, .some): return "both"

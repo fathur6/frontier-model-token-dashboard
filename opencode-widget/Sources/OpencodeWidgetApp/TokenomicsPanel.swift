@@ -47,6 +47,7 @@ enum TokenomicsFormat {
 /// worth at the purchased rate (500 credits for USD 20).
 struct TokenomicsPanel: View {
     let estimate: TokenomicsEstimate?
+    let usage: UsageWindowSummary?
 
     private let columns = [
         GridItem(.flexible(), spacing: 10),
@@ -107,6 +108,7 @@ struct TokenomicsPanel: View {
                     )
                 }
 
+                usageSection(usage)
                 calibration(estimate)
                 rateFooter
                 Link("Open ChatGPT usage ↗", destination: URL(string: "https://chatgpt.com/usage")!)
@@ -116,8 +118,68 @@ struct TokenomicsPanel: View {
         }
     }
 
-    private func calibration(_ estimate: TokenomicsEstimate) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+    @ViewBuilder
+    private func usageSection(_ usage: UsageWindowSummary?) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Text("USAGE · THIS WEEK")
+                    .font(.caption2.weight(.medium))
+                    .tracking(0.8)
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 6)
+                Text("local telemetry")
+                    .font(.system(size: 9, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 1)
+                    .background(Color.primary.opacity(0.08))
+                    .clipShape(Capsule())
+            }
+
+            if let usage, !usage.isEmpty {
+                HStack(alignment: .firstTextBaseline, spacing: 20) {
+                    figure(TokenomicsFormat.tokens(usage.totalTokens), "tokens processed")
+                    figure("\(usage.activeHours) / \(usage.windowHours) h", "active hours")
+                    figure(TokenomicsFormat.tokens(usage.averagePerActiveHour), "per active hour")
+                    Spacer(minLength: 0)
+                }
+                if let peak = usage.peakHour {
+                    Text("Peak \(TokenomicsFormat.tokens(usage.peakTokens)) at \(peakLabel(peak))")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+            } else {
+                Text("No local tokens recorded in this window yet.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+
+            Text("Source: Codex, OpenCode and Hermes token logs — not ChatGPT account analytics.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.primary.opacity(0.04))
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+
+    private func figure(_ value: String, _ caption: String) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(value)
+                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+            Text(caption)
+                .font(.system(size: 9))
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func peakLabel(_ date: Date) -> String {
+        date.formatted(.dateTime.weekday(.abbreviated).hour().minute())
+    }
+
+    private func calibration(_ estimate: TokenomicsEstimate) -> some View {        VStack(alignment: .leading, spacing: 4) {
             Text("Calibration")
                 .font(.caption.weight(.semibold))
             statusRow("Published credit rates", "verified")
