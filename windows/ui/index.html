@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Frontier Model Token Dashboard</title>
+<style>
+  :root {
+    --bg: #1c1c1e;
+    --card: rgba(255, 255, 255, 0.06);
+    --text: #f2f2f7;
+    --muted: #9a9aa0;
+    --line: rgba(255, 255, 255, 0.12);
+    --blue: #0a84ff;
+    --green: #30d158;
+    --orange: #ff9f0a;
+    --grey: #8e8e93;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 13px/1.35 -apple-system, "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+  .panel { display: flex; flex-direction: column; height: 100vh; padding: 12px; gap: 10px; overflow: hidden; }
+
+  header { display: flex; align-items: baseline; gap: 8px; -webkit-app-region: drag; }
+  .title { font-size: 13px; font-weight: 600; }
+  .sub { font-size: 10px; color: var(--muted); flex: 1; }
+  .pill { font-size: 9px; padding: 1px 6px; border-radius: 999px; background: rgba(255,255,255,.1); color: var(--muted); }
+  .close { -webkit-app-region: no-drag; border: 0; background: none; color: var(--muted); font-size: 14px; cursor: pointer; }
+
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .card { background: var(--card); border-radius: 8px; padding: 8px; }
+  .label { font-size: 11px; color: var(--muted); }
+  .value { font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .muted { font-size: 10px; color: var(--muted); }
+  .small { font-size: 10px; }
+
+  .openai { display: flex; flex-direction: column; gap: 8px; }
+  .row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .quota { display: flex; flex-direction: column; gap: 3px; }
+  .bar { position: relative; height: 4px; border-radius: 2px; background: rgba(255,255,255,.18); }
+  .fill { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: var(--text); }
+  .marker { position: absolute; top: -3px; width: 2px; height: 10px; background: var(--text); border-radius: 1px; }
+
+  .tabs { display: flex; gap: 4px; background: rgba(255,255,255,.07); border-radius: 8px; padding: 3px; }
+  .tabs button { flex: 1; border: 0; border-radius: 6px; padding: 5px 0; background: none; color: var(--text); font-size: 11px; cursor: pointer; }
+  .tabs button.active { background: var(--blue); color: #fff; font-weight: 600; }
+
+  .scroll { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tile { background: var(--card); border-radius: 8px; padding: 9px; display: flex; flex-direction: column; gap: 3px; }
+  .tile .head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+  .tile .figure { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tile .companion { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .badge { font-size: 9px; padding: 1px 5px; border-radius: 999px; background: rgba(255,255,255,.1); color: var(--muted); }
+
+  .section { background: rgba(255,255,255,.04); border-radius: 8px; padding: 9px; display: flex; flex-direction: column; gap: 6px; }
+  .section .head { display: flex; justify-content: space-between; align-items: baseline; }
+  .figures { display: flex; gap: 18px; }
+  .fig { display: flex; flex-direction: column; }
+  .fig b { font-size: 15px; font-variant-numeric: tabular-nums; }
+  .fig span { font-size: 9px; color: var(--muted); }
+
+  .donutRow { display: flex; align-items: center; gap: 12px; }
+  .donut { width: 96px; height: 96px; transform: rotate(-90deg); }
+  .donut circle { fill: none; stroke-width: 4.2; }
+  .donut .track { stroke: rgba(255,255,255,.08); }
+  .donutWrap { position: relative; width: 96px; height: 96px; }
+  .donutCenter { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+  .donutCenter b { font-size: 11px; display: block; }
+  .donutCenter span { font-size: 8px; color: var(--muted); }
+  .legend { display: flex; flex-direction: column; gap: 3px; flex: 1; }
+  .legend .row { font-size: 10px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+
+  footer { font-size: 9px; color: var(--muted); }
+  .placeholder { color: var(--muted); font-size: 11px; text-align: center; padding: 26px 8px; line-height: 1.5; }
+  .provenance { font-size: 9px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="panel">
+  <header>
+    <div class="title">Frontier Model Token Dashboard</div>
+    <div class="sub" id="sub">Windows tray · phase 1</div>
+    <span class="pill" id="pill">POC data</span>
+    <button class="close" title="Hide to tray" onclick="hideWindow()">×</button>
+  </header>
+
+  <section class="cards">
+    <div class="card">
+      <div class="label">DeepSeek</div>
+      <div class="value" id="ds-value">—</div>
+      <div class="muted" id="ds-sub">—</div>
+    </div>
+    <div class="card">
+      <div class="label">MiniMax</div>
+      <div class="value" id="mm-value">—</div>
+      <div class="muted" id="mm-sub">—</div>
+    </div>
+  </section>
+
+  <section class="card openai">
+    <div class="row">
+      <span class="label">OpenAI</span>
+      <span class="muted" id="oa-cost">—</span>
+    </div>
+    <div class="quota">
+      <div class="row"><span class="label">5h</span><span class="value" id="oa-5h">—</span></div>
+      <div class="bar"><div class="fill" id="oa-5h-fill"></div><div class="marker" id="oa-5h-mark"></div></div>
+      <div class="muted" id="oa-5h-reset">—</div>
+    </div>
+    <div class="quota">
+      <div class="row"><span class="label">Weekly</span><span class="value" id="oa-wk">—</span></div>
+      <div class="bar"><div class="fill" id="oa-wk-fill"></div><div class="marker" id="oa-wk-mark"></div></div>
+      <div class="muted" id="oa-wk-reset">—</div>
+    </div>
+  </section>
+
+  <nav class="tabs">
+    <button class="active" data-tab="charts">Charts</button>
+    <button data-tab="tokenomics">Tokenomics</button>
+  </nav>
+
+  <div class="scroll">
+    <section id="tab-charts">
+      <div class="placeholder">
+        Charts land in phase 2.<br />
+        The ledger and the 168-hour series move over with the Rust data layer.
+      </div>
+    </section>
+
+    <section id="tab-tokenomics" hidden>
+      <div class="grid">
+        <div class="tile">
+          <div class="head"><span class="label">Weekly Credit Equivalent</span><span class="badge" id="tk-wce-b">—</span></div>
+          <div class="figure" id="tk-wce">—</div>
+          <div class="muted">cr / week</div>
+          <div id="tk-wce-usd">—</div>
+        </div>
+        <div class="tile">
+          <div class="head"><span class="label">Weekly Token Capacity</span><span class="badge" id="tk-wtc-b">—</span></div>
+          <div class="figure" id="tk-wtc">—</div>
+          <div class="muted">tokens · 15 : 80 : 5 mix</div>
+          <div id="tk-wtc-usd">—</div>
+        </div>
+        <div class="tile">
+          <div class="head"><span class="label">Credit-to-Quota Parity</span><span class="badge" id="tk-cqp-b">—</span></div>
+          <div class="figure" id="tk-cqp">—</div>
+          <div class="muted" id="tk-cqp-detail">—</div>
+        </div>
+        <div class="tile">
+          <div class="head"><span class="label">Quota Window Ratio</span><span class="badge" id="tk-qwr-b">—</span></div>
+          <div class="figure" id="tk-qwr">—</div>
+          <div class="muted" id="tk-qwr-detail">—</div>
+        </div>
+      </div>
+
+      <div class="section" style="margin-top:8px">
+        <div class="head">
+          <span class="label">USAGE · THIS WEEK</span>
+          <span class="badge">local telemetry</span>
+        </div>
+        <div class="figures">
+          <div class="fig"><b id="us-total">—</b><span>tokens processed</span></div>
+          <div class="fig"><b id="us-hours">—</b><span>active hours</span></div>
+          <div class="fig"><b id="us-avg">—</b><span>per active hour</span></div>
+        </div>
+        <div class="donutRow">
+          <div class="donutWrap">
+            <svg class="donut" viewBox="0 0 42 42">
+              <circle class="track" cx="21" cy="21" r="15.9"></circle>
+              <g id="donut-segments"></g>
+            </svg>
+            <div class="donutCenter"><div><b>7 days</b><span>by source</span></div></div>
+          </div>
+          <div class="legend" id="donut-legend"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer>500 credits = $20.00 · $0.04 per credit · input 50 / cached 2.5 / output 250 per 1M</footer>
+</div>
+
+<script>
+const COLORS = { codex: "#30d158", hermes: "#ff9f0a", openCode: "#0a84ff" };
+const NAMES = { codex: "Codex", hermes: "Hermes", openCode: "OpenCode" };
+
+const DEMO = {
+  mock: true,
+  deepseek: { balance: 10.92 },
+  minimax: { credit: 14.20 },
+  openai: {
+    fiveHour: { remainingPercent: 94, resetAt: "2026-12-10T12:50:00Z" },
+    weekly: { remainingPercent: 2, resetAt: "2026-12-10T16:43:00Z" },
+    estimatedCost: 121.65
+  },
+  tokenomics: {
+    weeklyCreditEquivalent: { value: 1280, provenance: "modelled" },
+    weeklyTokenCapacity: { value: 58181818, provenance: "modelled" },
+    creditToQuotaParity: { value: 9.77, provenance: "modelled" },
+    quotaWindowRatio: { value: 6.326, provenance: "measured" },
+    weeklyUsd: 51.20, parityUsd: 5.00, fiveHourUsd: 8.09,
+    usdPerMillionTokens: 0.88, purchasedCredits: 125
+  },
+  usage: { totalTokens: 57020000, activeHours: 32, windowHours: 168, averagePerActiveHour: 1780000 },
+  shares: [
+    { id: "codex", tokens: 42310000, percent: 74.2 },
+    { id: "hermes", tokens: 12660000, percent: 22.2 },
+    { id: "openCode", tokens: 2050000, percent: 3.6 }
+  ]
+};
+
+const $ = (id) => document.getElementById(id);
+const usd = (v) => "$" + Number(v).toFixed(2);
+const compact = (v) => {
+  if (v >= 1e9) return (v / 1e9).toFixed(2) + "B";
+  if (v >= 1e6) return (v / 1e6).toFixed(2) + "M";
+  if (v >= 1e3) return (v / 1e3).toFixed(1) + "K";
+  return String(Math.round(v));
+};
+const credits = (v) => v >= 100 ? Math.round(v).toLocaleString() : (Math.round(v * 10) / 10).toString();
+const resetText = (iso) => {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  return "Resets " + d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+};
+
+function quotaBar(prefix, remaining) {
+  const safe = Math.max(0, Math.min(100, remaining));
+  $(prefix + "-fill").style.width = (100 - safe) + "%";
+  $(prefix + "-mark").style.left = "calc(" + (100 - safe) + "% - 1px)";
+}
+
+function render(s) {
+  $("pill").textContent = s.mock ? "POC data" : "live";
+  $("sub").textContent = s.mock ? "Windows tray · phase 1" : "Windows tray";
+
+  const ds = s.deepseek.balance;
+  $("ds-value").textContent = ds == null ? "—" : usd(ds);
+  $("ds-sub").textContent = ds == null ? "Unavailable" : "RM" + (ds * 4.5).toFixed(2);
+
+  const mm = s.minimax.credit;
+  $("mm-value").textContent = mm == null ? "—" : usd(mm);
+  $("mm-sub").textContent = mm == null ? "Unavailable" : "≈ RM" + (mm * 4.5).toFixed(2);
+
+  $("oa-cost").textContent = s.openai.estimatedCost == null ? "Est. unavailable" : "Est. " + usd(s.openai.estimatedCost);
+  $("oa-5h").textContent = Math.round(s.openai.fiveHour.remainingPercent) + "% remaining";
+  $("oa-wk").textContent = Math.round(s.openai.weekly.remainingPercent) + "% remaining";
+  $("oa-5h-reset").textContent = resetText(s.openai.fiveHour.resetAt);
+  $("oa-wk-reset").textContent = resetText(s.openai.weekly.resetAt);
+  quotaBar("oa-5h", s.openai.fiveHour.remainingPercent);
+  quotaBar("oa-wk", s.openai.weekly.remainingPercent);
+
+  const t = s.tokenomics;
+  $("tk-wce").textContent = credits(t.weeklyCreditEquivalent.value);
+  $("tk-wce-usd").textContent = usd(t.weeklyUsd) + " / week";
+  $("tk-wce-b").textContent = t.weeklyCreditEquivalent.provenance;
+  $("tk-wtc").textContent = compact(t.weeklyTokenCapacity.value);
+  $("tk-wtc-usd").textContent = usd(t.usdPerMillionTokens) + " / 1M tokens";
+  $("tk-wtc-b").textContent = t.weeklyTokenCapacity.provenance;
+  $("tk-cqp").textContent = t.creditToQuotaParity.value.toFixed(2) + "%";
+  $("tk-cqp-detail").textContent = credits(t.purchasedCredits) + " credits = " + usd(t.parityUsd) + " · week ≈ " + usd(t.weeklyUsd);
+  $("tk-cqp-b").textContent = t.creditToQuotaParity.provenance;
+  $("tk-qwr").textContent = t.quotaWindowRatio.value.toFixed(3) + "×";
+  $("tk-qwr-detail").textContent = "≈ " + usd(t.fiveHourUsd) + " per 5 h";
+  $("tk-qwr-b").textContent = t.quotaWindowRatio.provenance;
+
+  $("us-total").textContent = compact(s.usage.totalTokens);
+  $("us-hours").textContent = s.usage.activeHours + " / " + s.usage.windowHours + " h";
+  $("us-avg").textContent = compact(s.usage.averagePerActiveHour);
+
+  renderDonut(s.shares || []);
+}
+
+function renderDonut(shares) {
+  const g = $("donut-segments");
+  const legend = $("donut-legend");
+  g.innerHTML = "";
+  legend.innerHTML = "";
+  const total = shares.reduce((sum, s) => sum + s.percent, 0) || 1;
+  let offset = 0;
+  shares.forEach((share) => {
+    const pct = (share.percent / total) * 100;
+    const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    circle.setAttribute("class", "seg");
+    circle.setAttribute("cx", "21");
+    circle.setAttribute("cy", "21");
+    circle.setAttribute("r", "15.9");
+    circle.setAttribute("stroke", COLORS[share.id] || "#8e8e93");
+    circle.setAttribute("stroke-dasharray", pct + " " + (100 - pct));
+    circle.setAttribute("stroke-dashoffset", String(-offset));
+    g.appendChild(circle);
+    offset += pct;
+
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = '<span><span class="dot" style="background:' + (COLORS[share.id] || "#8e8e93") + '"></span>'
+      + (NAMES[share.id] || share.id) + '</span><span class="muted">' + share.percent.toFixed(1) + "%</span>";
+    legend.appendChild(row);
+  });
+}
+
+document.querySelectorAll(".tabs button").forEach((button) => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".tabs button").forEach((b) => b.classList.remove("active"));
+    button.classList.add("active");
+    const target = button.dataset.tab;
+    $("tab-charts").hidden = target !== "charts";
+    $("tab-tokenomics").hidden = target !== "tokenomics";
+  });
+});
+
+async function hideWindow() {
+  if (window.__TAURI__?.window) {
+    await window.__TAURI__.window.getCurrentWindow().hide();
+  }
+}
+
+async function boot() {
+  if (window.__TAURI__?.core) {
+    try {
+      const data = await window.__TAURI__.core.invoke("snapshot");
+      render(data);
+      return;
+    } catch (error) {
+      console.error(error);
+    }
+  }
+  render(DEMO);
+}
+
+boot();
+</script>
+</body>
+</html>
