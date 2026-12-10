@@ -106,11 +106,40 @@ public struct OpenAIQuota: Codable, Equatable, Sendable {
     public var fiveHourRemainingPercent: Double?
     public var fiveHourResetDate: Date?
 
-    public init(remainingPercent: Double? = nil, resetDate: Date? = nil, fiveHourRemainingPercent: Double? = nil, fiveHourResetDate: Date? = nil) {
+    // Account facts returned by the same `wham/usage` response. Identifiers such
+    // as email, user id and account id are deliberately not modelled here.
+    public var planType: String?
+    public var creditBalance: Double?
+    public var hasCredits: Bool?
+    public var unlimitedCredits: Bool?
+    public var approxLocalMessages: Int?
+    public var approxCloudMessages: Int?
+    public var availableModels: [String]?
+
+    public init(
+        remainingPercent: Double? = nil,
+        resetDate: Date? = nil,
+        fiveHourRemainingPercent: Double? = nil,
+        fiveHourResetDate: Date? = nil,
+        planType: String? = nil,
+        creditBalance: Double? = nil,
+        hasCredits: Bool? = nil,
+        unlimitedCredits: Bool? = nil,
+        approxLocalMessages: Int? = nil,
+        approxCloudMessages: Int? = nil,
+        availableModels: [String]? = nil
+    ) {
         self.remainingPercent = remainingPercent
         self.resetDate = resetDate
         self.fiveHourRemainingPercent = fiveHourRemainingPercent
         self.fiveHourResetDate = fiveHourResetDate
+        self.planType = planType
+        self.creditBalance = creditBalance
+        self.hasCredits = hasCredits
+        self.unlimitedCredits = unlimitedCredits
+        self.approxLocalMessages = approxLocalMessages
+        self.approxCloudMessages = approxCloudMessages
+        self.availableModels = availableModels
     }
 }
 

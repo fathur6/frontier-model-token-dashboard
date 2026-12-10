@@ -203,7 +203,18 @@ enum DataFetcher {
         guard fresh != nil || cached != nil else { return nil }
         let weekly = validQuotaPercent(fresh?.remainingPercent) ? fresh : cached
         let fiveHour = validQuotaPercent(fresh?.fiveHourRemainingPercent) ? fresh : cached
-        return OpenAIQuota(remainingPercent: weekly?.remainingPercent, resetDate: weekly?.resetDate,
-                           fiveHourRemainingPercent: fiveHour?.fiveHourRemainingPercent, fiveHourResetDate: fiveHour?.fiveHourResetDate)
+        // Account facts are not per-window; the freshest response owns them.
+        let account = fresh ?? cached
+        return OpenAIQuota(
+            remainingPercent: weekly?.remainingPercent, resetDate: weekly?.resetDate,
+            fiveHourRemainingPercent: fiveHour?.fiveHourRemainingPercent, fiveHourResetDate: fiveHour?.fiveHourResetDate,
+            planType: account?.planType,
+            creditBalance: account?.creditBalance,
+            hasCredits: account?.hasCredits,
+            unlimitedCredits: account?.unlimitedCredits,
+            approxLocalMessages: account?.approxLocalMessages,
+            approxCloudMessages: account?.approxCloudMessages,
+            availableModels: account?.availableModels
+        )
     }
 }

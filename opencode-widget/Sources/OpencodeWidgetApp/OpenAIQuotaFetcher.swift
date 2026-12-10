@@ -8,10 +8,36 @@ enum OpenAIQuotaFetcher {
 
     private struct UsageResponse: Decodable {
         let rateLimit: RateLimit?
+        let planType: String?
+        let credits: Credits?
+        let modelUsage: [String: ModelAvailability]?
 
         enum CodingKeys: String, CodingKey {
             case rateLimit = "rate_limit"
+            case planType = "plan_type"
+            case credits
+            case modelUsage = "model_usage"
         }
+    }
+
+    private struct Credits: Decodable {
+        let hasCredits: Bool?
+        let unlimited: Bool?
+        let balance: String?
+        let approxLocalMessages: [Int]?
+        let approxCloudMessages: [Int]?
+
+        enum CodingKeys: String, CodingKey {
+            case hasCredits = "has_credits"
+            case unlimited
+            case balance
+            case approxLocalMessages = "approx_local_messages"
+            case approxCloudMessages = "approx_cloud_messages"
+        }
+    }
+
+    private struct ModelAvailability: Decodable {
+        let available: Bool?
     }
 
     private struct RateLimit: Decodable {
@@ -109,6 +135,23 @@ enum OpenAIQuotaFetcher {
             default: break
             }
         }
+
+        // Only counts and plan facts. Email, user id and account id are ignored.
+        quota.planType = payload.planType
+        if let credits = payload.credits {
+            quota.hasCredits = credits.hasCredits
+            quota.unlimitedCredits = credits.unlimited
+            if let raw = credits.balance, let value = Double(raw), value.isFinite, value >= 0 {
+                quota.creditBalance = value
+            }
+            quota.approxLocalMessages = credits.approxLocalMessages?.first
+            quota.approxCloudMessages = credits.approxCloudMessages?.first
+        }
+        if let models = payload.modelUsage {
+            let available = models.filter { $0.value.available == true }.keys.sorted()
+            quota.availableModels = available.isEmpty ? nil : available
+        }
+
         return quota.remainingPercent != nil || quota.fiveHourRemainingPercent != nil ? quota : nil
     }
 }

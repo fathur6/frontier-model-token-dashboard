@@ -24,12 +24,12 @@ targets:
         CFBundleDisplayName: Frontier Model Token Dashboard
         CFBundleName: Frontier Model Token Dashboard
         LSUIElement: true
-        CFBundleShortVersionString: "1.5.16"
-        CFBundleVersion: "24"
+        CFBundleShortVersionString: "1.5.17"
+        CFBundleVersion: "25"
     entitlements:
       path: OpencodeWidgetApp/Entitlements.plist
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: com.opencode.widget.app
       CODE_SIGN_STYLE: Automatic
-      MARKETING_VERSION: "1.5.16"
-      CURRENT_PROJECT_VERSION: "24"
+      MARKETING_VERSION: "1.5.17"
+      CURRENT_PROJECT_VERSION: "25"

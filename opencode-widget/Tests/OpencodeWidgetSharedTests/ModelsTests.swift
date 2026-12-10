@@ -402,4 +402,20 @@ final class ModelsTests: XCTestCase {
         decoder.dateDecodingStrategy = .secondsSince1970
         XCTAssertEqual(try decoder.decode(WidgetCache.self, from: Data(json.utf8)).openAIQuotaHistory, [])
     }
+
+    func testQuotaAccountFactsDecodeAndLegacyStaysNil() throws {
+        let json = #"{"remainingPercent":45,"planType":"plus","creditBalance":0,"hasCredits":false,"approxLocalMessages":3,"approxCloudMessages":7,"availableModels":["gpt-6-astra"]}"#
+        let quota = try JSONDecoder().decode(OpenAIQuota.self, from: Data(json.utf8))
+        XCTAssertEqual(quota.planType, "plus")
+        XCTAssertEqual(quota.creditBalance, 0)
+        XCTAssertEqual(quota.hasCredits, false)
+        XCTAssertEqual(quota.approxLocalMessages, 3)
+        XCTAssertEqual(quota.approxCloudMessages, 7)
+        XCTAssertEqual(quota.availableModels, ["gpt-6-astra"])
+
+        let legacy = try JSONDecoder().decode(OpenAIQuota.self, from: Data(#"{"remainingPercent":45}"#.utf8))
+        XCTAssertNil(legacy.planType)
+        XCTAssertNil(legacy.creditBalance)
+        XCTAssertNil(legacy.availableModels)
+    }
 }

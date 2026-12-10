@@ -3,8 +3,7 @@ import SQLite3
 @testable import OpencodeWidgetApp
 @testable import OpencodeWidgetShared
 
-class MockURLProtocol: URLProtocol {
-    nonisolated(unsafe) static var responses: [String: (data: Data?, error: Error?, statusCode: Int)] = [:]
+class MockURLProtocol: URLProtocol {    nonisolated(unsafe) static var responses: [String: (data: Data?, error: Error?, statusCode: Int)] = [:]
     nonisolated(unsafe) static var defaultData: Data?
     nonisolated(unsafe) static var defaultError: Error?
     nonisolated(unsafe) static var defaultStatusCode: Int = 200
@@ -488,6 +487,25 @@ final class DataFetcherTests: XCTestCase {
         XCTAssertNil(cache.minimax.balance)
         XCTAssertNil(cache.minimaxCredit)
         XCTAssertEqual(cache.minimaxUsage?.remainingPrompts, 250)
+    }
+
+    func testMergeQuotaKeepsAccountFactsFromTheFreshReading() {
+        let fresh = OpenAIQuota(
+            remainingPercent: 50,
+            planType: "plus",
+            creditBalance: 12,
+            hasCredits: true,
+            approxLocalMessages: 4,
+            approxCloudMessages: 5,
+            availableModels: ["gpt-6-astra"]
+        )
+        let merged = DataFetcher.mergeQuota(fresh: fresh, cached: nil)
+        XCTAssertEqual(merged?.remainingPercent, 50)
+        XCTAssertEqual(merged?.planType, "plus")
+        XCTAssertEqual(merged?.creditBalance, 12)
+        XCTAssertEqual(merged?.approxLocalMessages, 4)
+        XCTAssertEqual(merged?.approxCloudMessages, 5)
+        XCTAssertEqual(merged?.availableModels, ["gpt-6-astra"])
     }
 
     func testRefreshMergesWindowsAsPairsInBothCredentialBranchesWithOneFetch() async throws {

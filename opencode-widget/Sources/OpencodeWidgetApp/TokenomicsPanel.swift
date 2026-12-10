@@ -48,6 +48,7 @@ enum TokenomicsFormat {
 struct TokenomicsPanel: View {
     let estimate: TokenomicsEstimate?
     let usage: UsageWindowSummary?
+    let account: OpenAIQuota?
 
     private let columns = [
         GridItem(.flexible(), spacing: 10),
@@ -111,6 +112,7 @@ struct TokenomicsPanel: View {
                 }
 
                 usageSection(usage)
+                accountSection(account)
                 calibration(estimate)
                 rateFooter
                 Link("Open ChatGPT usage ↗", destination: URL(string: "https://chatgpt.com/usage")!)
@@ -118,6 +120,56 @@ struct TokenomicsPanel: View {
             }
             .padding(.bottom, 4)
         }
+    }
+
+    @ViewBuilder
+    private func accountSection(_ account: OpenAIQuota?) -> some View {
+        if let account {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    Text("ACCOUNT · OPENAI")
+                        .font(.caption2.weight(.medium))
+                        .tracking(0.8)
+                        .foregroundStyle(.secondary)
+                    Spacer(minLength: 6)
+                    Text("live")
+                        .font(.system(size: 9, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1)
+                        .background(Color.primary.opacity(0.08))
+                        .clipShape(Capsule())
+                }
+                Text(accountLine(account))
+                    .font(.caption2)
+                if let models = account.availableModels, !models.isEmpty {
+                    Text("Models: " + models.joined(separator: ", "))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.primary.opacity(0.04))
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        }
+    }
+
+    private func accountLine(_ account: OpenAIQuota) -> String {
+        var parts: [String] = []
+        if let plan = account.planType, !plan.isEmpty {
+            parts.append(plan.prefix(1).uppercased() + plan.dropFirst())
+        }
+        if account.unlimitedCredits == true {
+            parts.append("unlimited credits")
+        } else if let balance = account.creditBalance {
+            let usd = balance * SolCreditModel.usdPerCredit
+            parts.append("\(TokenomicsFormat.credits(balance)) credits (\(TokenomicsFormat.usd(usd)))")
+        }
+        if let local = account.approxLocalMessages, let cloud = account.approxCloudMessages {
+            parts.append("≈ \(local) local / \(cloud) cloud messages")
+        }
+        return parts.isEmpty ? "No account details returned." : parts.joined(separator: " · ")
     }
 
     @ViewBuilder

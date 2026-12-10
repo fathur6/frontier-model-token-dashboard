@@ -208,7 +208,7 @@ struct ChartDetailView: View {
                     }
                 }
             case .tokenomics:
-                TokenomicsPanel(estimate: menuState.tokenomics, usage: menuState.usageSummary)
+                TokenomicsPanel(estimate: menuState.tokenomics, usage: menuState.usageSummary, account: menuState.openAIQuota)
             }
 
             footer

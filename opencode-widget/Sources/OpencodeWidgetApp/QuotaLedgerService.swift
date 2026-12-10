@@ -188,12 +188,17 @@ final class QuotaLedgerService {
             ))
         }
 
+        // A real purchased balance wins; otherwise the parity tile answers the
+        // "what would one pack buy" question with the 125-credit default.
+        let balance = cache.openAIQuota?.creditBalance
+        let purchasedCredits = (balance ?? 0) > 0 ? (balance ?? 0) : Tokenomics.defaultPurchasedCredits
+
         return Tokenomics.estimate(TokenomicsInputs(
             weeklyUsedPercent: weeklyUsed,
             observedTokens: tokens > 0 ? tokens : nil,
             distribution: .provisional,
             quotaWindowRatioSample: sample,
-            purchasedCredits: Tokenomics.defaultPurchasedCredits
+            purchasedCredits: purchasedCredits
         ))
     }
 
