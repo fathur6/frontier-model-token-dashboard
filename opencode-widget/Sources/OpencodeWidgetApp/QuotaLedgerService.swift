@@ -213,6 +213,16 @@ final class QuotaLedgerService {
         )
     }
 
+    /// Distribution of the week's OpenAI tokens across the local sources that
+    /// recorded them — the donut on the Tokenomics panel.
+    func usageShares(cache: WidgetCache, now: Date = Date()) -> [UsageWindow.Share] {
+        let resetDate = cache.openAIQuota?.resetDate ?? now
+        let windowStart = resetDate.addingTimeInterval(-SolCreditModel.cycleHours * 3_600)
+        return UsageWindow.shares(
+            from: ledger.usageTotalsBySource(from: windowStart, to: now.addingTimeInterval(3_600))
+        )
+    }
+
     private func sourceLabel(ds: Double?, oa: Double?) -> String {
         switch (ds, oa) {
         case (.some, .some): return "both"

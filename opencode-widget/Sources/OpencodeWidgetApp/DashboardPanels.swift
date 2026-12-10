@@ -43,7 +43,7 @@ final class DashboardPanels: NSObject, NSWindowDelegate {
     private let dashboardContent: NSHostingView<MenuContent>
     private let scroll: NSScrollView
     private let makeSettings: () -> ProviderSettingsView
-    private enum DockedContent { case settings, charts }
+    private enum DockedContent { case settings, charts, tokenomics }
 
     private struct DockedPanel {
         let content: DockedContent
@@ -105,19 +105,12 @@ final class DashboardPanels: NSObject, NSWindowDelegate {
             show(.settings)
         }
     }
-
     func showSettings() { show(.settings) }
 
-    func showCharts() {
-        MenuBarState.shared.chartDetailTab = .charts
-        show(.charts)
-    }
+    func showCharts() { show(.charts) }
 
-    /// Pressing the OpenAI card opens the same panel, already on Tokenomics.
-    func showTokenomics() {
-        MenuBarState.shared.chartDetailTab = .tokenomics
-        show(.charts)
-    }
+    /// Pressing the OpenAI card opens the same panel, built on Tokenomics.
+    func showTokenomics() { show(.tokenomics) }
 
     private func show(_ content: DockedContent) {
         guard dashboard.isVisible || showDashboard(),
@@ -128,7 +121,7 @@ final class DashboardPanels: NSObject, NSWindowDelegate {
         }
 
         var style: NSWindow.StyleMask = [.titled, .closable, .nonactivatingPanel]
-        if content == .charts { style.insert(.resizable) }
+        if content != .settings { style.insert(.resizable) }
         let panel = DashboardPanel(contentRect: .zero, styleMask: style, backing: .buffered, defer: false)
         panel.isMovable = false
         panel.delegate = self
@@ -141,9 +134,10 @@ final class DashboardPanels: NSObject, NSWindowDelegate {
             let settingsHost = NSHostingView(rootView: makeSettings())
             settingsHost.sizingOptions = []
             host = settingsHost
-        case .charts:
+        case .charts, .tokenomics:
             panel.title = "Usage & Quota"
-            let chartHost = NSHostingView(rootView: ChartDetailView(onClose: { [weak panel] in panel?.close() }))
+            let initialTab: ChartDetailTab = content == .tokenomics ? .tokenomics : .charts
+            let chartHost = NSHostingView(rootView: ChartDetailView(initialTab: initialTab, onClose: { [weak panel] in panel?.close() }))
             chartHost.sizingOptions = []
             host = chartHost
         }
@@ -233,14 +227,14 @@ final class DashboardPanels: NSObject, NSWindowDelegate {
         case .settings:
             let content = CGRect(origin: .zero, size: DashboardPanelLayout.settingsContentSize)
             preferredSize = panel.window.frameRect(forContentRect: content).size
-        case .charts:
+        case .charts, .tokenomics:
             preferredSize = panel.resizedSize ?? ChartDetailWindowLayout.preferredSize(in: visible)
         }
         return DashboardPanelLayout.dockedFrames(dashboard: dashboard.frame, visible: visible, preferredSize: preferredSize)
     }
 
     private func updateChartMinimumSize(_ panel: DockedPanel, frame: CGRect) {
-        guard panel.content == .charts else { return }
+        guard panel.content != .settings else { return }
         panel.window.minSize = NSSize(
             width: min(ChartDetailWindowLayout.minimumWidth, frame.width),
             height: min(ChartDetailWindowLayout.minimumHeight, frame.height)

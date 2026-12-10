@@ -164,10 +164,9 @@ struct ChartDetailView: View {
     @State private var menuState: MenuBarState
     @State private var hoveredQuota: HoverState?
     @State private var hoveredUsage: HoverState?
-
-    /// Lifted onto `MenuBarState` so pressing the OpenAI card can open this panel
-    /// already on the Tokenomics tab, and an open panel follows the request.
-    private var tab: ChartDetailTab { menuState.chartDetailTab }
+    /// Seeded by whoever opens the panel, so the card and the charts can each
+    /// land on their own tab without relying on cross-view observation.
+    @State private var tab: ChartDetailTab
     @State private var windowEnd: Date?
     @State private var isFollowingLatest = true
     @State private var panAnchor: Date?
@@ -178,9 +177,14 @@ struct ChartDetailView: View {
         let x: CGFloat
     }
 
-    init(state: MenuBarState = .shared, onClose: @escaping () -> Void = {}) {
+    init(
+        state: MenuBarState = .shared,
+        initialTab: ChartDetailTab = .charts,
+        onClose: @escaping () -> Void = {}
+    ) {
         self.onClose = onClose
         _menuState = State(initialValue: state)
+        _tab = State(initialValue: initialTab)
     }
 
     var body: some View {
@@ -208,7 +212,12 @@ struct ChartDetailView: View {
                     }
                 }
             case .tokenomics:
-                TokenomicsPanel(estimate: menuState.tokenomics, usage: menuState.usageSummary, account: menuState.openAIQuota)
+                TokenomicsPanel(
+                    estimate: menuState.tokenomics,
+                    usage: menuState.usageSummary,
+                    account: menuState.openAIQuota,
+                    shares: menuState.usageShares
+                )
             }
 
             footer
@@ -235,7 +244,7 @@ struct ChartDetailView: View {
             }
             Spacer(minLength: 12)
 
-            Picker("View", selection: $menuState.chartDetailTab) {
+            Picker("View", selection: $tab) {
                 ForEach(ChartDetailTab.allCases) { tab in
                     Text(tab.rawValue).tag(tab)
                 }

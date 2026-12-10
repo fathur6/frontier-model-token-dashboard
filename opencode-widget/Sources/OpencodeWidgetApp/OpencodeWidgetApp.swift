@@ -22,8 +22,7 @@ class MenuBarState {
     var openAIQuotaHistory: [OpenAIQuotaSnapshot] = []
     var tokenomics: TokenomicsEstimate?
     var usageSummary: UsageWindowSummary?
-    /// Which tab the expanded panel shows; the OpenAI card and the charts set it.
-    var chartDetailTab: ChartDetailTab = .charts
+    var usageShares: [UsageWindow.Share] = []
     var lastUpdated: Date?
     private let estimatedCost: @MainActor (Date) -> Double?
 
@@ -241,6 +240,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         MenuBarState.shared.update(with: cache)
         MenuBarState.shared.tokenomics = QuotaLedgerService.shared.tokenomicsEstimate(cache: cache)
         MenuBarState.shared.usageSummary = QuotaLedgerService.shared.usageSummary(cache: cache)
+        MenuBarState.shared.usageShares = QuotaLedgerService.shared.usageShares(cache: cache)
     }
 }
 

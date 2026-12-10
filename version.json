@@ -1,6 +1,6 @@
 {
-  "latest": "1.5.17",
-  "build": 25,
-  "url": "https://github.com/fathur6/frontier-model-token-dashboard/releases/tag/v1.5.17",
-  "notes": "An ACCOUNT strip shows the plan, real credit balance, approximate message counts and available models that wham/usage already returns."
+  "latest": "1.5.18",
+  "build": 26,
+  "url": "https://github.com/fathur6/frontier-model-token-dashboard/releases/tag/v1.5.18",
+  "notes": "The OpenAI card always opens the Tokenomics tab, and a usage donut shows this week's token split across OpenCode, Codex and Hermes."
 }

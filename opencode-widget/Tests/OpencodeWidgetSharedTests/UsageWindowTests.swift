@@ -50,4 +50,28 @@ final class UsageWindowTests: XCTestCase {
         ])
         XCTAssertEqual(summary.peakHour, hour(5))
     }
+
+    // MARK: - Distribution
+
+    func testSharesSortBySizeAndSumToWhole() {
+        let shares = UsageWindow.shares(from: ["openCode": 60, "codex": 30, "hermes": 10])
+        XCTAssertEqual(shares.map(\.id), ["openCode", "codex", "hermes"])
+        XCTAssertEqual(shares[0].percent, 60, accuracy: 1e-9)
+        XCTAssertEqual(shares[1].percent, 30, accuracy: 1e-9)
+        XCTAssertEqual(shares[2].percent, 10, accuracy: 1e-9)
+        XCTAssertEqual(shares.map(\.fraction).reduce(0, +), 1, accuracy: 1e-9)
+    }
+
+    func testSharesIgnoreEmptyNegativeAndNonFiniteSources() {
+        let shares = UsageWindow.shares(from: [
+            "openCode": 10, "codex": 0, "hermes": -5, "other": .nan
+        ])
+        XCTAssertEqual(shares.map(\.id), ["openCode"])
+        XCTAssertEqual(shares[0].percent, 100, accuracy: 1e-9)
+    }
+
+    func testSharesAreEmptyWhenNothingWasRecorded() {
+        XCTAssertTrue(UsageWindow.shares(from: [:]).isEmpty)
+        XCTAssertTrue(UsageWindow.shares(from: ["codex": 0]).isEmpty)
+    }
 }

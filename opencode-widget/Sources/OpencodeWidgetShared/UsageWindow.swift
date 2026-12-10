@@ -34,6 +34,32 @@ public struct UsageWindowSummary: Equatable, Sendable {
 }
 
 public enum UsageWindow {
+    /// One slice of the distribution donut.
+    public struct Share: Equatable, Sendable, Identifiable {
+        public let id: String
+        public let tokens: Double
+        public let fraction: Double
+
+        public init(id: String, tokens: Double, fraction: Double) {
+            self.id = id
+            self.tokens = tokens
+            self.fraction = fraction
+        }
+
+        public var percent: Double { fraction * 100 }
+    }
+
+    /// Turns per-source token totals into ordered slices, largest first.
+    /// Non-positive and non-finite totals are dropped so an empty source never
+    /// claims a slice.
+    public static func shares(from totals: [String: Double]) -> [Share] {
+        let usable = totals.filter { $0.value.isFinite && $0.value > 0 }
+        let total = usable.values.reduce(0, +)
+        guard total > 0, total.isFinite else { return [] }
+        return usable
+            .map { Share(id: $0.key, tokens: $0.value, fraction: $0.value / total) }
+            .sorted { $0.tokens == $1.tokens ? $0.id < $1.id : $0.tokens > $1.tokens }
+    }
     /// Accepts one entry per observed hour; hours outside the window are the
     /// caller's responsibility. Non-finite or negative counts are treated as 0.
     public static func summarize(_ points: [(hour: Date, tokens: Double)]) -> UsageWindowSummary {

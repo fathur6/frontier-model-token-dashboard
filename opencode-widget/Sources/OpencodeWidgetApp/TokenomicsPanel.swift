@@ -1,4 +1,5 @@
 import SwiftUI
+import Charts
 #if canImport(OpencodeWidgetShared)
 import OpencodeWidgetShared
 #endif
@@ -49,6 +50,7 @@ struct TokenomicsPanel: View {
     let estimate: TokenomicsEstimate?
     let usage: UsageWindowSummary?
     let account: OpenAIQuota?
+    let shares: [UsageWindow.Share]
 
     private let columns = [
         GridItem(.flexible(), spacing: 10),
@@ -191,16 +193,24 @@ struct TokenomicsPanel: View {
             }
 
             if let usage, !usage.isEmpty {
-                HStack(alignment: .firstTextBaseline, spacing: 20) {
-                    figure(TokenomicsFormat.tokens(usage.totalTokens), "tokens processed")
-                    figure("\(usage.activeHours) / \(usage.windowHours) h", "active hours")
-                    figure(TokenomicsFormat.tokens(usage.averagePerActiveHour), "per active hour")
-                    Spacer(minLength: 0)
-                }
-                if let peak = usage.peakHour {
-                    Text("Peak \(TokenomicsFormat.tokens(usage.peakTokens)) at \(peakLabel(peak))")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+                HStack(alignment: .center, spacing: 18) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(alignment: .firstTextBaseline, spacing: 20) {
+                            figure(TokenomicsFormat.tokens(usage.totalTokens), "tokens processed")
+                            figure("\(usage.activeHours) / \(usage.windowHours) h", "active hours")
+                            figure(TokenomicsFormat.tokens(usage.averagePerActiveHour), "per active hour")
+                            Spacer(minLength: 0)
+                        }
+                        if let peak = usage.peakHour {
+                            Text("Peak \(TokenomicsFormat.tokens(usage.peakTokens)) at \(peakLabel(peak))")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    if !shares.isEmpty {
+                        Spacer(minLength: 8)
+                        sourceDonut
+                    }
                 }
             } else {
                 Text("No local tokens recorded in this window yet.")
@@ -216,6 +226,68 @@ struct TokenomicsPanel: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.primary.opacity(0.04))
         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+
+    private var sourceDonut: some View {
+        HStack(alignment: .center, spacing: 12) {
+            Chart(shares) { share in
+                SectorMark(
+                    angle: .value("Tokens", share.tokens),
+                    innerRadius: .ratio(0.62),
+                    angularInset: 1.5
+                )
+                .cornerRadius(2)
+                .foregroundStyle(by: .value("Source", sourceName(share.id)))
+            }
+            .chartLegend(.hidden)
+            .chartForegroundStyleScale(
+                domain: shares.map { sourceName($0.id) },
+                range: shares.map { sourceColor($0.id) }
+            )
+            .frame(width: 116, height: 116)
+            .overlay {
+                VStack(spacing: 0) {
+                    Text("7 days").font(.system(size: 11, weight: .semibold))
+                    Text("by source").font(.system(size: 8)).foregroundStyle(.secondary)
+                }
+            }
+            .accessibilityLabel("Token distribution by source")
+
+            VStack(alignment: .leading, spacing: 3) {
+                ForEach(shares) { share in
+                    HStack(spacing: 6) {
+                        Circle()
+                            .fill(sourceColor(share.id))
+                            .frame(width: 7, height: 7)
+                        Text(sourceName(share.id))
+                            .font(.caption2)
+                        Spacer(minLength: 10)
+                        Text(String(format: "%.1f%%", share.percent))
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(width: 168)
+                }
+            }
+        }
+    }
+
+    private func sourceName(_ id: String) -> String {
+        switch id {
+        case "openCode": return "OpenCode"
+        case "codex": return "Codex"
+        case "hermes": return "Hermes"
+        default: return id
+        }
+    }
+
+    private func sourceColor(_ id: String) -> Color {
+        switch id {
+        case "openCode": return .blue
+        case "codex": return .green
+        case "hermes": return .orange
+        default: return .gray
+        }
     }
 
     private func figure(_ value: String, _ caption: String) -> some View {

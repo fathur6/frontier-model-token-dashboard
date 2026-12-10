@@ -459,6 +459,29 @@ public final class QuotaLedger {
         return found
     }
 
+    /// OpenAI input tokens recorded per local source inside a window, for the
+    /// distribution donut. Sources are local labels, never account identities.
+    public func usageTotalsBySource(
+        from start: Date,
+        to end: Date,
+        provider: String = LocalUsageProvider.openAI.rawValue
+    ) -> [String: Double] {
+        guard let db else { return [:] }
+        let sql = "SELECT source, SUM(tokens) FROM usage_observations WHERE provider = ? AND hour >= ? AND hour <= ? GROUP BY source"
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK, let statement else { return [:] }
+        defer { sqlite3_finalize(statement) }
+        bindText(statement, index: 1, provider)
+        bindText(statement, index: 2, iso(start))
+        bindText(statement, index: 3, iso(end))
+        var totals: [String: Double] = [:]
+        while sqlite3_step(statement) == SQLITE_ROW {
+            guard let source = sqliteText(statement, index: 0) else { continue }
+            totals[source] = sqlite3_column_double(statement, 1)
+        }
+        return totals
+    }
+
     public func backfill(deepseek: [DeepSeekBalanceSnapshot], openAI: [OpenAIQuotaSnapshot]) {
         guard count() == 0 else { return }
         var dsByHour: [Date: Double] = [:]
