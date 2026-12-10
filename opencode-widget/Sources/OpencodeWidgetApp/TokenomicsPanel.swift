@@ -93,8 +93,10 @@ struct TokenomicsPanel: View {
                     TokenomicsTile(
                         title: "Credit-to-Quota Parity",
                         value: TokenomicsFormat.percent(estimate.creditToQuotaParity.value),
-                        detail: "\(TokenomicsFormat.credits(estimate.purchasedCredits)) credits",
-                        usd: TokenomicsFormat.usd(estimate.parityUSD),
+                        companion: TokenomicsFormat.usd(estimate.weeklyQuotaUSD),
+                        companionCaption: "week ≈",
+                        detail: "\(TokenomicsFormat.credits(estimate.purchasedCredits)) credits = \(TokenomicsFormat.usd(estimate.parityUSD))",
+                        usd: "",
                         provenance: estimate.creditToQuotaParity.provenance,
                         note: estimate.creditToQuotaParity.note
                     )
@@ -244,6 +246,8 @@ struct TokenomicsPanel: View {
 private struct TokenomicsTile: View {
     let title: String
     let value: String
+    var companion: String? = nil
+    var companionCaption: String? = nil
     let detail: String
     let usd: String
     let provenance: TokenomicsProvenance
@@ -265,19 +269,38 @@ private struct TokenomicsTile: View {
                     .background(Color.primary.opacity(0.08))
                     .clipShape(Capsule())
             }
-            Text(value)
-                .font(.system(size: 26, weight: .semibold, design: .rounded))
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(value)
+                    .font(.system(size: 26, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                if let companion {
+                    Spacer(minLength: 6)
+                    VStack(alignment: .trailing, spacing: 0) {
+                        Text(companion)
+                            .font(.system(size: 26, weight: .semibold, design: .rounded))
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                        if let companionCaption {
+                            Text(companionCaption)
+                                .font(.system(size: 9))
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
             Text(detail)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
-            Text(usd)
-                .font(.caption)
-                .monospacedDigit()
-                .foregroundStyle(.primary)
+            if !usd.isEmpty {
+                Text(usd)
+                    .font(.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(.primary)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)

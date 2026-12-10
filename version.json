@@ -1,6 +1,6 @@
 {
-  "latest": "1.5.15",
-  "build": 23,
-  "url": "https://github.com/fathur6/frontier-model-token-dashboard/releases/tag/v1.5.15",
-  "notes": "A usage block under the tokenomics metrics: tokens processed, active hours, average and peak, measured from local Codex, OpenCode and Hermes logs."
+  "latest": "1.5.16",
+  "build": 24,
+  "url": "https://github.com/fathur6/frontier-model-token-dashboard/releases/tag/v1.5.16",
+  "notes": "Credit-to-Quota Parity now shows the week's value in dollars beside the percentage, so 9.77% at 125 credits reads as about $51.20 for the week."
 }
