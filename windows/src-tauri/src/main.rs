@@ -10,6 +10,7 @@ mod auth;
 mod ledger;
 mod model;
 mod providers;
+mod tokenomics;
 mod usage_reader;
 
 use model::Snapshot;

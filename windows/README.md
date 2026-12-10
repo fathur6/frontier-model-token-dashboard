@@ -7,12 +7,13 @@ The macOS Swift app is untouched and lives in `../opencode-widget`.
 
 | Works | Not yet |
 |---|---|
-| Tray icon with a menu, window, hide-to-tray | Tokenomics and the donut computed from telemetry (phase 4) |
-| Live DeepSeek balance, MiniMax credit + prompts, ChatGPT Plus 5h/weekly quota | Auto-update prompt |
-| Credentials from the widget store, falling back to OpenCode's `auth.json` | Code signing |
+| Tray icon with a menu, window, hide-to-tray | Auto-update prompt |
+| Live DeepSeek balance, MiniMax credit + prompts, ChatGPT Plus 5h/weekly quota | Code signing |
+| Credentials from the widget store, falling back to OpenCode's `auth.json` | |
 | Durable SQLite ledger — 12 months, same schema as macOS | |
 | 168-hour Quota chart with both provider lines, refreshed every 5 minutes | |
-| **Local token telemetry** — OpenCode, Codex and Hermes, de-duplicated | |
+| Local token telemetry — OpenCode, Codex and Hermes, de-duplicated | |
+| **Tokenomics** — WCE, WTC, CQP, QWR with USD at 500 credits = $20 | |
 
 Cards show `—` plus a warning line when a provider cannot be reached, so a stale
 value is never mistaken for a fresh one.

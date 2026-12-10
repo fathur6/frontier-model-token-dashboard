@@ -11,6 +11,7 @@ use serde::Deserialize;
 use crate::auth::{self, KeySource};
 use crate::ledger;
 use crate::model::{OpenAICard, QuotaWindow, Share, Snapshot, Usage};
+use crate::tokenomics;
 use crate::usage_reader::{self, Provider};
 
 const DEEPSEEK_BALANCE: &str = "https://api.deepseek.com/user/balance";
@@ -140,11 +141,35 @@ fn ingest_usage(snapshot: &mut Snapshot, store: &ledger::Ledger) {
         *per_hour.entry(row.hour).or_insert(0) += row.tokens;
         *by_source.entry(row.source.key()).or_insert(0) += row.tokens;
     }
+    let total: i64 = per_hour.values().sum();
+    let observed = if total > 0 { Some(total as f64) } else { None };
+
+    // Tokenomics: modelled from this week's tokens, with the ratio measured from
+    // reset-free ledger intervals. Falls back to the published baseline.
+    let purchased = snapshot
+        .openai
+        .credit_balance
+        .filter(|value| *value > 0.0)
+        .unwrap_or(tokenomics::DEFAULT_PURCHASED_CREDITS);
+    let deltas = store
+        .quota_deltas(snapshot.refreshed_at - 30 * 24 * 3_600)
+        .unwrap_or_default();
+    snapshot.tokenomics = Some(tokenomics::estimate(tokenomics::Inputs {
+        weekly_used_percent: snapshot
+            .openai
+            .weekly
+            .remaining_percent
+            .map(|remaining| 100.0 - remaining),
+        observed_tokens: observed,
+        purchased_credits: purchased,
+        deltas,
+        ..Default::default()
+    }));
+
     if per_hour.is_empty() {
         return;
     }
 
-    let total: i64 = per_hour.values().sum();
     snapshot.usage = Some(Usage {
         total_tokens: total as f64,
         active_hours: per_hour.len() as i64,
@@ -191,6 +216,7 @@ fn record_history(snapshot: &mut Snapshot) {
         snapshot.deepseek.balance,
         snapshot.openai.weekly.remaining_percent,
         snapshot.openai.five_hour.remaining_percent,
+        snapshot.openai.five_hour.reset_at,
     ) {
         snapshot.warnings.push(format!("ledger write {error}"));
     }

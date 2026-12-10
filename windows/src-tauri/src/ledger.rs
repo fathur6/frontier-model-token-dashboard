@@ -82,19 +82,60 @@ impl Ledger {
         deepseek_usd: Option<f64>,
         openai_percent: Option<f64>,
         five_hour_percent: Option<f64>,
+        five_hour_reset: Option<i64>,
     ) -> rusqlite::Result<()> {
         self.connection.execute(
-            "INSERT INTO quota_snapshots(hour, deepseek_usd, openai_percent, openai_five_hour_percent, source, recorded_at)
-             VALUES(?1, ?2, ?3, ?4, 'windows', ?5)
+            "INSERT INTO quota_snapshots(hour, deepseek_usd, openai_percent, openai_five_hour_percent, openai_five_hour_reset_at, source, recorded_at)
+             VALUES(?1, ?2, ?3, ?4, ?5, 'windows', ?6)
              ON CONFLICT(hour) DO UPDATE SET
                deepseek_usd = COALESCE(excluded.deepseek_usd, quota_snapshots.deepseek_usd),
                openai_percent = COALESCE(excluded.openai_percent, quota_snapshots.openai_percent),
                openai_five_hour_percent = COALESCE(excluded.openai_five_hour_percent, quota_snapshots.openai_five_hour_percent),
+               openai_five_hour_reset_at = COALESCE(excluded.openai_five_hour_reset_at, quota_snapshots.openai_five_hour_reset_at),
                source = excluded.source,
                recorded_at = excluded.recorded_at",
-            params![iso(hour), deepseek_usd, openai_percent, five_hour_percent, iso(hour)],
+            params![
+                iso(hour),
+                deepseek_usd,
+                openai_percent,
+                five_hour_percent,
+                five_hour_reset.map(|value| value as f64),
+                iso(hour)
+            ],
         )?;
         Ok(())
+    }
+
+    /// Reset-free intervals as (five-hour used delta, weekly used delta).
+    /// Two rows sharing a five-hour reset timestamp are comparable; a reset
+    /// boundary would otherwise look like a large backwards jump.
+    pub fn quota_deltas(&self, since: i64) -> rusqlite::Result<Vec<(f64, f64)>> {
+        let mut statement = self.connection.prepare(
+            "SELECT openai_percent, openai_five_hour_percent, openai_five_hour_reset_at
+             FROM quota_snapshots WHERE hour >= ?1 ORDER BY hour ASC",
+        )?;
+        let rows = statement.query_map(params![iso(since)], |row| {
+            Ok((
+                row.get::<_, Option<f64>>(0)?,
+                row.get::<_, Option<f64>>(1)?,
+                row.get::<_, Option<f64>>(2)?,
+            ))
+        })?;
+
+        let mut deltas = Vec::new();
+        let mut previous: Option<(f64, f64, Option<f64>)> = None;
+        for row in rows.flatten() {
+            let (week, five, reset) = row;
+            if let (Some(week), Some(five)) = (week, five) {
+                if let Some((previous_week, previous_five, previous_reset)) = previous {
+                    if previous_reset == reset {
+                        deltas.push((previous_five - five, previous_week - week));
+                    }
+                }
+                previous = Some((week, five, reset));
+            }
+        }
+        Ok(deltas)
     }
 
     /// Stores one hour of processed tokens so the usage chart has a durable
@@ -166,10 +207,10 @@ mod tests {
         let path = temp_path("order");
         let ledger = Ledger::open(&path).expect("open");
         ledger
-            .record(1_800_000_000, Some(12.5), Some(44.0), Some(80.0))
+            .record(1_800_000_000, Some(12.5), Some(44.0), Some(80.0), None)
             .unwrap();
         ledger
-            .record(1_800_003_600, Some(11.0), Some(43.5), None)
+            .record(1_800_003_600, Some(11.0), Some(43.5), None, None)
             .unwrap();
 
         let points = ledger.recent(1_800_000_000).unwrap();
@@ -185,9 +226,11 @@ mod tests {
         let path = temp_path("coalesce");
         let ledger = Ledger::open(&path).expect("open");
         ledger
-            .record(1_800_000_000, Some(12.5), Some(44.0), Some(80.0))
+            .record(1_800_000_000, Some(12.5), Some(44.0), Some(80.0), None)
             .unwrap();
-        ledger.record(1_800_000_000, None, None, None).unwrap();
+        ledger
+            .record(1_800_000_000, None, None, None, None)
+            .unwrap();
 
         let points = ledger.recent(1_800_000_000).unwrap();
         assert_eq!(points[0].deepseek_usd, Some(12.5));
@@ -201,9 +244,9 @@ mod tests {
         let ledger = Ledger::open(&path).expect("open");
         let now = 1_800_000_000;
         ledger
-            .record(now - 400 * 24 * 3_600, Some(1.0), None, None)
+            .record(now - 400 * 24 * 3_600, Some(1.0), None, None, None)
             .unwrap();
-        ledger.record(now, Some(2.0), None, None).unwrap();
+        ledger.record(now, Some(2.0), None, None, None).unwrap();
 
         ledger.prune(12, now).unwrap();
         let points = ledger.recent(0).unwrap();
