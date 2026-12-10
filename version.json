@@ -1,6 +1,6 @@
 {
-  "latest": "1.5.12",
-  "build": 20,
-  "url": "https://github.com/fathur6/frontier-model-token-dashboard/releases/tag/v1.5.12",
-  "notes": "Settings now reports the real credential source, so a provider whose key comes from OpenCode's auth.json no longer shows as Not configured. MiniMax keys are validated against either product."
+  "latest": "1.5.13",
+  "build": 21,
+  "url": "https://github.com/fathur6/frontier-model-token-dashboard/releases/tag/v1.5.13",
+  "notes": "Tokenomics tab with USD at 500 credits = $20, a working OpenAI cost estimate instead of 'Est. unavailable', and the iPhone companion withdrawn."
 }

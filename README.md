@@ -159,8 +159,25 @@ section visible, and the recipient email now persists correctly across launches.
 
 See [docs/releases/v1.5.9.md](docs/releases/v1.5.9.md) for release notes.
 
-## Publishing a release
+### v1.5.13: Tokenomics with USD, and a working cost estimate
 
+The chart popup gained a **Charts / Tokenomics** switch. Tokenomics shows the
+four GPT-6.2 Sol metrics — Weekly Credit Equivalent, Weekly Token Capacity,
+Credit-to-Quota Parity and Quota Window Ratio — and every credit figure also
+states what it is worth at the purchased rate of **500 credits = USD 20**
+(`$0.04` per credit). Each metric is labelled `measured`, `modelled` or
+`provisional` so an assumed token mix is never presented as an observation.
+
+The OpenAI card's **"Est. unavailable"** is fixed: models without a list price
+are costed from purchased credits, and the ledger sums the hours it can price
+instead of blanking the whole figure.
+
+The iPhone companion and Scriptable widget were withdrawn in this release while
+a different approach is developed; the macOS dashboard is unchanged.
+
+See [docs/releases/v1.5.13.md](docs/releases/v1.5.13.md) for release notes.
+
+## Publishing a release
 **The tag is the last step.** Tagging before Linear is updated is exactly how the
 project update fell nine releases behind (v1.5.3–v1.5.12, backfilled 2026-12-10).
 Follow this order:
