@@ -25,13 +25,13 @@
     -webkit-font-smoothing: antialiased;
     user-select: none;
   }
-  .panel { display: flex; flex-direction: column; height: 100vh; padding: 12px; gap: 10px; overflow: hidden; }
+  .panel { display: flex; flex-direction: column; height: 100vh; max-width: 360px; margin: 0 auto; padding: 12px; gap: 10px; overflow: hidden; }
 
-  header { display: flex; align-items: baseline; gap: 8px; -webkit-app-region: drag; }
-  .title { font-size: 13px; font-weight: 600; }
-  .sub { font-size: 10px; color: var(--muted); flex: 1; }
-  .pill { font-size: 9px; padding: 1px 6px; border-radius: 999px; background: rgba(255,255,255,.1); color: var(--muted); }
-  .close { -webkit-app-region: no-drag; border: 0; background: none; color: var(--muted); font-size: 14px; cursor: pointer; }
+  header { display: flex; align-items: center; gap: 8px; -webkit-app-region: drag; }
+  .title { font-size: 12px; font-weight: 600; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sub { display: none; }
+  .pill { flex: none; font-size: 9px; padding: 1px 6px; border-radius: 999px; background: rgba(255,255,255,.1); color: var(--muted); }
+  .close { flex: none; -webkit-app-region: no-drag; border: 0; background: none; color: var(--muted); font-size: 14px; cursor: pointer; }
 
   .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .card { background: var(--card); border-radius: 8px; padding: 8px; }
@@ -54,10 +54,11 @@
   .scroll { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .tile { background: var(--card); border-radius: 8px; padding: 9px; display: flex; flex-direction: column; gap: 3px; }
-  .tile .head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+  .tile .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+  .tile .head .label { line-height: 1.2; }
   .tile .figure { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .tile .companion { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .badge { font-size: 9px; padding: 1px 5px; border-radius: 999px; background: rgba(255,255,255,.1); color: var(--muted); }
+  .badge { flex: none; font-size: 9px; padding: 1px 5px; border-radius: 999px; background: rgba(255,255,255,.1); color: var(--muted); }
 
   .section { background: rgba(255,255,255,.04); border-radius: 8px; padding: 9px; display: flex; flex-direction: column; gap: 6px; }
   .section .head { display: flex; justify-content: space-between; align-items: baseline; }
