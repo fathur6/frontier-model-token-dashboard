@@ -5,7 +5,7 @@ milestone_name: milestone
 current_phase: 05
 current_phase_name: settings-provider-display-preferences
 status: complete
-stopped_at: Published v1.5.13 (build 21) with the tokenomics panel, the credit-priced cost estimate and the iOS surface withdrawn
+stopped_at: Published v1.5.15 (build 23) with the usage block; the OpenAI card now opens Tokenomics
 last_updated: "2026-12-10T00:00:00.000Z"
 last_activity: 2026-12-01
 last_activity_desc: v1.5.12 released and installed
