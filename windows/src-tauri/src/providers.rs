@@ -12,6 +12,7 @@ use crate::auth::{self, KeySource};
 use crate::ledger;
 use crate::model::{OpenAICard, QuotaWindow, Share, Snapshot, Usage};
 use crate::tokenomics;
+use crate::update;
 use crate::usage_reader::{self, Provider};
 
 const DEEPSEEK_BALANCE: &str = "https://api.deepseek.com/user/balance";
@@ -35,7 +36,7 @@ fn now() -> i64 {
         .unwrap_or(0)
 }
 
-pub async fn build() -> Snapshot {
+pub async fn build(current_version: &str, current_build: i64) -> Snapshot {
     let mut snapshot = Snapshot {
         mock: false,
         refreshed_at: now(),
@@ -98,6 +99,16 @@ pub async fn build() -> Snapshot {
     }
 
     record_history(&mut snapshot);
+
+    // Update check last: a slow or blocked GitHub must not delay the readings.
+    snapshot.update = update::check(
+        &client,
+        current_version,
+        current_build,
+        snapshot.refreshed_at,
+    )
+    .await;
+
     snapshot
 }
 

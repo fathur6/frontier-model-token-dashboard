@@ -60,10 +60,14 @@ fn parse_iso(text: &str) -> Option<i64> {
 }
 
 /// `%LOCALAPPDATA%\FrontierWidget` on Windows, `~/Library/Application Support/FrontierWidget` on macOS.
-pub fn default_path() -> Option<PathBuf> {
+pub fn data_dir() -> Option<PathBuf> {
     let dir = dirs::data_local_dir()?.join("FrontierWidget");
     std::fs::create_dir_all(&dir).ok()?;
-    Some(dir.join("quota.db"))
+    Some(dir)
+}
+
+pub fn default_path() -> Option<PathBuf> {
+    Some(data_dir()?.join("quota.db"))
 }
 
 impl Ledger {

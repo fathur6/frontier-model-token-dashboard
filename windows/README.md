@@ -14,6 +14,30 @@ The macOS Swift app is untouched and lives in `../opencode-widget`.
 | 168-hour Quota chart with both provider lines, refreshed every 5 minutes | |
 | Local token telemetry — OpenCode, Codex and Hermes, de-duplicated | |
 | **Tokenomics** — WCE, WTC, CQP, QWR with USD at 500 credits = $20 | |
+| **Update prompt** — checked once a day against `version.json`, dismissable | |
+
+## Updates
+
+Once a day the app fetches the `windows` block of
+[`version.json`](../../version.json) from `main`, compares it with the running
+version and build, and shows a `vX.Y.Z available` row that opens the release
+page. Nothing installs itself, and a dismissed version stays hidden until a
+newer one appears.
+
+Pushing `version.json` is what notifies users — tagging a release alone is not
+enough. GitHub's CDN can serve a stale manifest for up to five minutes.
+
+## Signing (optional)
+
+Unsigned installers trigger SmartScreen. To sign in CI, add two repository
+secrets and the workflow will use them:
+
+| Secret | Value |
+|---|---|
+| `WINDOWS_CERT_PFX_BASE64` | base64 of your `.pfx` code-signing certificate |
+| `WINDOWS_CERT_PASSWORD` | the certificate password |
+
+Without them the signing step is skipped and the build still succeeds.
 
 Cards show `—` plus a warning line when a provider cannot be reached, so a stale
 value is never mistaken for a fresh one.

@@ -11,6 +11,7 @@ mod ledger;
 mod model;
 mod providers;
 mod tokenomics;
+mod update;
 mod usage_reader;
 
 use model::Snapshot;
@@ -22,8 +23,19 @@ use tauri::{
 };
 
 #[tauri::command]
-async fn snapshot() -> Snapshot {
-    providers::build().await
+async fn snapshot(app: tauri::AppHandle) -> Snapshot {
+    let version = app.package_info().version.to_string();
+    providers::build(&version, update::WINDOWS_BUILD).await
+}
+
+#[tauri::command]
+fn dismiss_update(version: String) {
+    update::dismiss(&version);
+}
+
+#[tauri::command]
+fn open_release(url: String) {
+    update::open_release(&url);
 }
 
 /// A 32×32 mark drawn in memory so the build needs no icon pipeline.
@@ -60,7 +72,11 @@ fn show_main(app: &tauri::AppHandle) {
 
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![snapshot])
+        .invoke_handler(tauri::generate_handler![
+            snapshot,
+            dismiss_update,
+            open_release
+        ])
         .setup(|app| {
             let open = MenuItem::with_id(app, "open", "Open dashboard", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;

@@ -81,6 +81,10 @@
 
   footer { font-size: 9px; color: var(--muted); }
   .warn { font-size: 9px; line-height: 1.35; color: var(--orange); }
+  .update { display: flex; align-items: center; gap: 6px; font-size: 10px; color: var(--green); }
+  .update span { flex: 1; }
+  .update button { border: 0; background: none; color: var(--green); font-size: 10px; cursor: pointer; padding: 0; }
+  .update button:hover { text-decoration: underline; }
   .placeholder { color: var(--muted); font-size: 11px; text-align: center; padding: 26px 8px; line-height: 1.5; }
   .provenance { font-size: 9px; color: var(--muted); }
   .chartCard { background: var(--card); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
@@ -200,6 +204,11 @@
     </section>
   </div>
 
+  <div id="update" class="update" hidden>
+    <span id="update-text"></span>
+    <button id="update-open" type="button">Get update</button>
+    <button id="update-dismiss" type="button" title="Hide this version">×</button>
+  </div>
   <div id="warnings" class="warn" hidden></div>
   <footer>500 credits = $20.00 · $0.04 per credit · input 50 / cached 2.5 / output 250 per 1M</footer>
 </div>
@@ -210,6 +219,7 @@ const NAMES = { codex: "Codex", hermes: "Hermes", openCode: "OpenCode" };
 
 const DEMO = {
   mock: true,
+  update: null,
   deepseek: { balance: 10.92 },
   minimax: { credit: 14.20 },
   openai: {
@@ -276,6 +286,22 @@ function render(s) {
     warn.hidden = false;
   } else {
     warn.hidden = true;
+  }
+
+  const banner = $("update");
+  if (s.update) {
+    $("update-text").textContent = "v" + s.update.latest + " available";
+    banner.title = s.update.notes || "";
+    banner.hidden = false;
+    $("update-open").onclick = () => {
+      window.__TAURI__?.core.invoke("open_release", { url: s.update.url });
+    };
+    $("update-dismiss").onclick = async () => {
+      banner.hidden = true;
+      await window.__TAURI__?.core.invoke("dismiss_update", { version: s.update.latest });
+    };
+  } else {
+    banner.hidden = true;
   }
 
   const ds = s.deepseek.balance;

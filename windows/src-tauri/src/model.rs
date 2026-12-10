@@ -1,6 +1,7 @@
 use serde::Serialize;
 
 use crate::ledger::Point;
+use crate::update::UpdateInfo;
 
 #[derive(Serialize, Clone, Default)]
 #[serde(rename_all = "camelCase")]
@@ -83,5 +84,7 @@ pub struct Snapshot {
     pub shares: Vec<Share>,
     /// The retained hours the charts draw, oldest first.
     pub history: Vec<Point>,
+    /// A newer release, once a day at most.
+    pub update: Option<UpdateInfo>,
     pub warnings: Vec<String>,
 }
