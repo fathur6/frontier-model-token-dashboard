@@ -4,9 +4,9 @@
   "url": "https://github.com/fathur6/frontier-model-token-dashboard/releases/tag/v1.5.19",
   "notes": "The OpenAI card is fully clickable now and opens Tokenomics directly, with a chevron so it reads as an entry point.",
   "windows": {
-    "latest": "0.1.0",
-    "build": 1,
-    "url": "https://github.com/fathur6/frontier-model-token-dashboard/releases/tag/win-v0.1.0",
-    "notes": "First Windows tray build: live DeepSeek, MiniMax and ChatGPT Plus readings."
+    "latest": "0.2.0",
+    "build": 2,
+    "url": "https://github.com/fathur6/frontier-model-token-dashboard/releases/tag/win-v0.2.0",
+    "notes": "Durable ledger, 168-hour quota chart, local token telemetry across OpenCode, Codex and Hermes, and tokenomics with USD at 500 credits = $20."
   }
 }
