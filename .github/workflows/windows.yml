@@ -27,6 +27,14 @@ jobs:
       - name: Build installer
         run: npm run tauri build
 
+      - name: Give the installer a clean download name
+        shell: bash
+        run: |
+          cd src-tauri/target/release/bundle/nsis
+          shopt -s nullglob
+          for f in *.exe; do mv "$f" "FrontierWidget-Setup-${GITHUB_REF_NAME#win-v}.exe"; done
+          ls -1
+
       - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
