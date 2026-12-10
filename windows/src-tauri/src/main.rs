@@ -120,10 +120,22 @@ fn snapshot() -> Snapshot {
             plan: Some("plus".into()),
         },
         tokenomics: Tokenomics {
-            weekly_credit_equivalent: Metric { value: 1_280.0, provenance: "modelled" },
-            weekly_token_capacity: Metric { value: 58_181_818.0, provenance: "modelled" },
-            credit_to_quota_parity: Metric { value: 9.77, provenance: "modelled" },
-            quota_window_ratio: Metric { value: 6.326, provenance: "measured" },
+            weekly_credit_equivalent: Metric {
+                value: 1_280.0,
+                provenance: "modelled",
+            },
+            weekly_token_capacity: Metric {
+                value: 58_181_818.0,
+                provenance: "modelled",
+            },
+            credit_to_quota_parity: Metric {
+                value: 9.77,
+                provenance: "modelled",
+            },
+            quota_window_ratio: Metric {
+                value: 6.326,
+                provenance: "measured",
+            },
             weekly_usd: 51.20,
             parity_usd: 5.00,
             five_hour_usd: 8.09,
@@ -137,9 +149,21 @@ fn snapshot() -> Snapshot {
             average_per_active_hour: 1_780_000.0,
         },
         shares: vec![
-            Share { id: "codex", tokens: 42_310_000.0, percent: 74.2 },
-            Share { id: "hermes", tokens: 12_660_000.0, percent: 22.2 },
-            Share { id: "openCode", tokens: 2_050_000.0, percent: 3.6 },
+            Share {
+                id: "codex",
+                tokens: 42_310_000.0,
+                percent: 74.2,
+            },
+            Share {
+                id: "hermes",
+                tokens: 12_660_000.0,
+                percent: 22.2,
+            },
+            Share {
+                id: "openCode",
+                tokens: 2_050_000.0,
+                percent: 3.6,
+            },
         ],
     }
 }
@@ -155,9 +179,9 @@ fn tray_icon() -> Image<'static> {
             if dx * dx + dy * dy > 196 {
                 continue;
             }
-            let bar = (x >= 8 && x <= 11 && y >= 12 && y <= 24)
-                || (x >= 15 && x <= 18 && y >= 8 && y <= 24)
-                || (x >= 22 && x <= 25 && y >= 15 && y <= 24);
+            let bar = ((8..=11).contains(&x) && (12..=24).contains(&y))
+                || ((15..=18).contains(&x) && (8..=24).contains(&y))
+                || ((22..=25).contains(&x) && (15..=24).contains(&y));
             let value = if bar { 0 } else { 255 };
             let i = ((y * SIZE + x) * 4) as usize;
             rgba[i] = value;
@@ -189,7 +213,7 @@ fn main() {
                 .tooltip("Frontier Model Token Dashboard")
                 .menu(&menu)
                 .show_menu_on_left_click(true)
-                .on_menu_event(|app, event| match event.id().as_ref() {
+                .on_menu_event(|app, event| match event.id.as_ref() {
                     "open" => show_main(app),
                     "quit" => app.exit(0),
                     _ => {}
