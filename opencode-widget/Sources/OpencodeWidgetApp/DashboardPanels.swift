@@ -108,7 +108,16 @@ final class DashboardPanels: NSObject, NSWindowDelegate {
 
     func showSettings() { show(.settings) }
 
-    func showCharts() { show(.charts) }
+    func showCharts() {
+        MenuBarState.shared.chartDetailTab = .charts
+        show(.charts)
+    }
+
+    /// Pressing the OpenAI card opens the same panel, already on Tokenomics.
+    func showTokenomics() {
+        MenuBarState.shared.chartDetailTab = .tokenomics
+        show(.charts)
+    }
 
     private func show(_ content: DockedContent) {
         guard dashboard.isVisible || showDashboard(),

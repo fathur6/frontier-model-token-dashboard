@@ -152,22 +152,25 @@ enum ChartDetailTooltip {
 /// One floating window with Quota on the left and Usage on the right. Hovering a
 /// line shows that hour's values; hovering the consumption bars reports the bar's
 /// token total. Both charts share one time window and pan together.
+enum ChartDetailTab: String, CaseIterable, Identifiable {
+    case charts = "Charts"
+    case tokenomics = "Tokenomics"
+    var id: String { rawValue }
+}
+
 struct ChartDetailView: View {
     var onClose: () -> Void = {}
 
     @State private var menuState: MenuBarState
     @State private var hoveredQuota: HoverState?
     @State private var hoveredUsage: HoverState?
-    @State private var tab: DetailTab = .charts
+
+    /// Lifted onto `MenuBarState` so pressing the OpenAI card can open this panel
+    /// already on the Tokenomics tab, and an open panel follows the request.
+    private var tab: ChartDetailTab { menuState.chartDetailTab }
     @State private var windowEnd: Date?
     @State private var isFollowingLatest = true
     @State private var panAnchor: Date?
-
-    enum DetailTab: String, CaseIterable, Identifiable {
-        case charts = "Charts"
-        case tokenomics = "Tokenomics"
-        var id: String { rawValue }
-    }
 
     private struct HoverState: Equatable {
         let hour: Date
@@ -232,8 +235,8 @@ struct ChartDetailView: View {
             }
             Spacer(minLength: 12)
 
-            Picker("View", selection: $tab) {
-                ForEach(DetailTab.allCases) { tab in
+            Picker("View", selection: $menuState.chartDetailTab) {
+                ForEach(ChartDetailTab.allCases) { tab in
                     Text(tab.rawValue).tag(tab)
                 }
             }

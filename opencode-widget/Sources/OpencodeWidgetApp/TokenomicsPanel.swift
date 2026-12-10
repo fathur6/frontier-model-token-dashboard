@@ -109,6 +109,8 @@ struct TokenomicsPanel: View {
 
                 calibration(estimate)
                 rateFooter
+                Link("Open ChatGPT usage ↗", destination: URL(string: "https://chatgpt.com/usage")!)
+                    .font(.caption2)
             }
             .padding(.bottom, 4)
         }

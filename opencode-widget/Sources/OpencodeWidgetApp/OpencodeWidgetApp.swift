@@ -21,6 +21,8 @@ class MenuBarState {
     var deepseekBalanceHistory: [DeepSeekBalanceSnapshot] = []
     var openAIQuotaHistory: [OpenAIQuotaSnapshot] = []
     var tokenomics: TokenomicsEstimate?
+    /// Which tab the expanded panel shows; the OpenAI card and the charts set it.
+    var chartDetailTab: ChartDetailTab = .charts
     var lastUpdated: Date?
     private let estimatedCost: @MainActor (Date) -> Double?
 
@@ -175,7 +177,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 preferences: preferences,
                 onRefresh: { [weak self] in self?.refreshData() },
                 onSettings: { [weak self] in self?.panels?.toggleSettings() },
-                onOpenCharts: { [weak self] in self?.panels?.showCharts() }
+                onOpenCharts: { [weak self] in self?.panels?.showCharts() },
+                onOpenTokenomics: { [weak self] in self?.panels?.showTokenomics() }
             ),
             makeSettings: { [weak self] in
                 ProviderSettingsView(preferences: preferences, onCredentialsChanged: { [weak self] in
@@ -248,17 +251,20 @@ struct MenuContent: View {
     private let onRefresh: () -> Void
     private let onSettings: () -> Void
     private let onOpenCharts: () -> Void
+    private let onOpenTokenomics: () -> Void
 
     init(
         preferences: ProviderDisplayPreferences,
         onRefresh: @escaping () -> Void,
         onSettings: @escaping () -> Void,
-        onOpenCharts: @escaping () -> Void
+        onOpenCharts: @escaping () -> Void,
+        onOpenTokenomics: @escaping () -> Void
     ) {
         _preferences = State(initialValue: preferences)
         self.onRefresh = onRefresh
         self.onSettings = onSettings
         self.onOpenCharts = onOpenCharts
+        self.onOpenTokenomics = onOpenTokenomics
     }
 
     enum FooterAction: String {
@@ -424,9 +430,7 @@ struct MenuContent: View {
             }
 
             if visibleCards.contains(.openAI) {
-                Button(action: {
-                    NSWorkspace.shared.open(URL(string: "https://chatgpt.com/usage")!)
-                }) {
+                Button(action: onOpenTokenomics) {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
                             Text("OpenAI").font(.caption).foregroundColor(.secondary)
