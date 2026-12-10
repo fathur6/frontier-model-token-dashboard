@@ -2,11 +2,15 @@
 
 //! Windows tray shell for the Frontier Model Token Dashboard.
 //!
-//! Phase 1: a typed `snapshot` command returning representative data, a tray
-//! menu, and the window. Provider fetches, the SQLite ledger and the live
-//! charts arrive in phase 2 — see `docs/windows/SPEC.md`.
+//! Phase 2: live DeepSeek, MiniMax and ChatGPT Plus readings through the same
+//! endpoints the macOS app uses. The ledger, charts and tokenomics arrive in
+//! phases 3 and 4 — see `docs/windows/SPEC.md`.
 
-use serde::Serialize;
+mod auth;
+mod model;
+mod providers;
+
+use model::Snapshot;
 use tauri::{
     image::Image,
     menu::{Menu, MenuItem},
@@ -14,161 +18,12 @@ use tauri::{
     Manager,
 };
 
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct ProviderCard {
-    balance: Option<f64>,
-    credit: Option<f64>,
-    prompts_remaining: Option<i64>,
-    prompts_total: Option<i64>,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct QuotaWindow {
-    remaining_percent: Option<f64>,
-    reset_at: Option<String>,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct OpenAICard {
-    five_hour: QuotaWindow,
-    weekly: QuotaWindow,
-    estimated_cost: Option<f64>,
-    plan: Option<String>,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Metric {
-    value: f64,
-    provenance: &'static str,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Tokenomics {
-    weekly_credit_equivalent: Metric,
-    weekly_token_capacity: Metric,
-    credit_to_quota_parity: Metric,
-    quota_window_ratio: Metric,
-    weekly_usd: f64,
-    parity_usd: f64,
-    five_hour_usd: f64,
-    usd_per_million_tokens: f64,
-    purchased_credits: f64,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Usage {
-    total_tokens: f64,
-    active_hours: i64,
-    window_hours: i64,
-    average_per_active_hour: f64,
-}
-
-#[derive(Serialize)]
-struct Share {
-    id: &'static str,
-    tokens: f64,
-    percent: f64,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Snapshot {
-    /// Phase 1 returns representative data only. The UI states this on screen.
-    mock: bool,
-    refreshed_at: &'static str,
-    deepseek: ProviderCard,
-    minimax: ProviderCard,
-    openai: OpenAICard,
-    tokenomics: Tokenomics,
-    usage: Usage,
-    shares: Vec<Share>,
-}
-
 #[tauri::command]
-fn snapshot() -> Snapshot {
-    Snapshot {
-        mock: true,
-        refreshed_at: "2026-12-10T08:30:00Z",
-        deepseek: ProviderCard {
-            balance: Some(10.92),
-            credit: None,
-            prompts_remaining: None,
-            prompts_total: None,
-        },
-        minimax: ProviderCard {
-            balance: None,
-            credit: Some(14.20),
-            prompts_remaining: None,
-            prompts_total: None,
-        },
-        openai: OpenAICard {
-            five_hour: QuotaWindow {
-                remaining_percent: Some(94.0),
-                reset_at: Some("2026-12-10T12:50:00Z".into()),
-            },
-            weekly: QuotaWindow {
-                remaining_percent: Some(2.0),
-                reset_at: Some("2026-12-10T16:43:00Z".into()),
-            },
-            estimated_cost: Some(121.65),
-            plan: Some("plus".into()),
-        },
-        tokenomics: Tokenomics {
-            weekly_credit_equivalent: Metric {
-                value: 1_280.0,
-                provenance: "modelled",
-            },
-            weekly_token_capacity: Metric {
-                value: 58_181_818.0,
-                provenance: "modelled",
-            },
-            credit_to_quota_parity: Metric {
-                value: 9.77,
-                provenance: "modelled",
-            },
-            quota_window_ratio: Metric {
-                value: 6.326,
-                provenance: "measured",
-            },
-            weekly_usd: 51.20,
-            parity_usd: 5.00,
-            five_hour_usd: 8.09,
-            usd_per_million_tokens: 0.88,
-            purchased_credits: 125.0,
-        },
-        usage: Usage {
-            total_tokens: 57_020_000.0,
-            active_hours: 32,
-            window_hours: 168,
-            average_per_active_hour: 1_780_000.0,
-        },
-        shares: vec![
-            Share {
-                id: "codex",
-                tokens: 42_310_000.0,
-                percent: 74.2,
-            },
-            Share {
-                id: "hermes",
-                tokens: 12_660_000.0,
-                percent: 22.2,
-            },
-            Share {
-                id: "openCode",
-                tokens: 2_050_000.0,
-                percent: 3.6,
-            },
-        ],
-    }
+async fn snapshot() -> Snapshot {
+    providers::build().await
 }
 
-/// A 32×32 mark drawn in memory so the scaffold needs no icon pipeline.
+/// A 32×32 mark drawn in memory so the build needs no icon pipeline.
 fn tray_icon() -> Image<'static> {
     const SIZE: u32 = 32;
     let mut rgba = vec![0u8; (SIZE * SIZE * 4) as usize];

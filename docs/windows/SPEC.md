@@ -110,7 +110,7 @@ Rules that keep the two apps honest:
 | Phase | Scope | Exit criteria |
 |---|---|---|
 | 1 ✅ | Tray, window, tabs, layout, typed `snapshot`, CI build | Installer artifact produced by `windows-latest` |
-| 2 | Real fetches (DeepSeek, MiniMax, `wham/usage`) + credential resolution | Live balances matching the macOS app |
+| 2 ✅ | Real fetches (DeepSeek, MiniMax, `wham/usage`) + credential resolution | Live balances matching the macOS app |
 | 3 | Ledger + `LocalUsageReader` + charts (168 h, hover, pan) | History survives restart; numbers match macOS |
 | 4 | Tokenomics from real telemetry, donut by source | WCE/QWR computed, not representative |
 | 5 | Update check, NSIS polish, code signing | Users notified; SmartScreen clean |

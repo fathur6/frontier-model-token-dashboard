@@ -3,17 +3,37 @@
 Windows tray build of the dashboard, in Tauri 2 (Rust shell + plain-HTML UI).
 The macOS Swift app is untouched and lives in `../opencode-widget`.
 
-## Status: phase 1 scaffold
+## Status: phase 2
 
 | Works | Not yet |
 |---|---|
-| Tray icon with a menu, window, hide-to-tray | Live provider fetches |
-| The full card layout: DeepSeek, MiniMax, OpenAI with both quota bars | SQLite ledger and 168-hour charts |
-| Charts / Tokenomics tabs, four metric tiles, usage block, SVG donut | Auto-update prompt |
-| Typed `snapshot` command the UI renders from | Code signing |
+| Tray icon with a menu, window, hide-to-tray | SQLite ledger and 168-hour charts (phase 3) |
+| **Live DeepSeek balance, MiniMax credit + prompts, ChatGPT Plus 5h/weekly quota** | Tokenomics and usage computed from telemetry (phase 4) |
+| Credentials from the widget store, falling back to OpenCode's `auth.json` | Auto-update prompt |
+| The full card layout, tabs, and a donut that waits for real telemetry | Code signing |
+| Typed `snapshot` command, refreshed every 5 minutes | |
 
-Phase 1 returns **representative data** and the UI labels it `POC data`, so
-nobody mistakes it for live numbers.
+Cards show `—` plus a warning line when a provider cannot be reached, so a stale
+value is never mistaken for a fresh one.
+
+## Where credentials come from
+
+Same precedence as macOS:
+
+1. **The widget's own store** — Windows Credential Manager (`FrontierWidget/deepseek`,
+   `FrontierWidget/minimax`; Keychain on macOS).
+2. **OpenCode's shared file**, read-only: `%USERPROFILE%\.local\share\opencode\auth.json`.
+3. ChatGPT Plus uses the Codex session in `%USERPROFILE%\.codex\auth.json`
+   (`tokens.access_token`), read in memory only. Run `codex login` once.
+
+Register a key with the widget store:
+
+```powershell
+# Windows: cmdkey can create a generic credential, but the simplest path is the
+# macOS-style helper once Settings ships in phase 5.
+```
+
+Until Settings exists, the `auth.json` fallback is what most installs will use.
 
 ## Build on Windows
 

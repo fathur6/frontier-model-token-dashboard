@@ -80,6 +80,7 @@
   .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 6px; }
 
   footer { font-size: 9px; color: var(--muted); }
+  .warn { font-size: 9px; line-height: 1.35; color: var(--orange); }
   .placeholder { color: var(--muted); font-size: 11px; text-align: center; padding: 26px 8px; line-height: 1.5; }
   .provenance { font-size: 9px; color: var(--muted); }
 </style>
@@ -186,6 +187,7 @@
     </section>
   </div>
 
+  <div id="warnings" class="warn" hidden></div>
   <footer>500 credits = $20.00 · $0.04 per credit · input 50 / cached 2.5 / output 250 per 1M</footer>
 </div>
 
@@ -198,8 +200,8 @@ const DEMO = {
   deepseek: { balance: 10.92 },
   minimax: { credit: 14.20 },
   openai: {
-    fiveHour: { remainingPercent: 94, resetAt: "2026-12-10T12:50:00Z" },
-    weekly: { remainingPercent: 2, resetAt: "2026-12-10T16:43:00Z" },
+    fiveHour: { remainingPercent: 94, resetAt: 1796887800 },
+    weekly: { remainingPercent: 2, resetAt: 1796901780 },
     estimatedCost: 121.65
   },
   tokenomics: {
@@ -227,8 +229,9 @@ const compact = (v) => {
   return String(Math.round(v));
 };
 const credits = (v) => v >= 100 ? Math.round(v).toLocaleString() : (Math.round(v * 10) / 10).toString();
-const resetText = (iso) => {
-  const d = new Date(iso);
+const resetText = (seconds) => {
+  if (!seconds) return "—";
+  const d = new Date(seconds * 1000);
   if (Number.isNaN(d.getTime())) return "—";
   return "Resets " + d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 };
@@ -241,7 +244,17 @@ function quotaBar(prefix, remaining) {
 
 function render(s) {
   $("pill").textContent = s.mock ? "POC data" : "live";
-  $("sub").textContent = s.mock ? "Windows tray · phase 1" : "Windows tray";
+  $("pill").title = s.refreshedAt
+    ? "Updated " + new Date(s.refreshedAt * 1000).toLocaleString()
+    : "";
+
+  const warn = $("warnings");
+  if (s.warnings && s.warnings.length) {
+    warn.textContent = s.warnings.join(" · ");
+    warn.hidden = false;
+  } else {
+    warn.hidden = true;
+  }
 
   const ds = s.deepseek.balance;
   $("ds-value").textContent = ds == null ? "—" : usd(ds);
@@ -260,22 +273,37 @@ function render(s) {
   quotaBar("oa-wk", s.openai.weekly.remainingPercent);
 
   const t = s.tokenomics;
-  $("tk-wce").textContent = credits(t.weeklyCreditEquivalent.value);
-  $("tk-wce-usd").textContent = usd(t.weeklyUsd) + " / week";
-  $("tk-wce-b").textContent = t.weeklyCreditEquivalent.provenance;
-  $("tk-wtc").textContent = compact(t.weeklyTokenCapacity.value);
-  $("tk-wtc-usd").textContent = usd(t.usdPerMillionTokens) + " / 1M tokens";
-  $("tk-wtc-b").textContent = t.weeklyTokenCapacity.provenance;
-  $("tk-cqp").textContent = t.creditToQuotaParity.value.toFixed(2) + "%";
-  $("tk-cqp-detail").textContent = credits(t.purchasedCredits) + " credits = " + usd(t.parityUsd) + " · week ≈ " + usd(t.weeklyUsd);
-  $("tk-cqp-b").textContent = t.creditToQuotaParity.provenance;
-  $("tk-qwr").textContent = t.quotaWindowRatio.value.toFixed(3) + "×";
-  $("tk-qwr-detail").textContent = "≈ " + usd(t.fiveHourUsd) + " per 5 h";
-  $("tk-qwr-b").textContent = t.quotaWindowRatio.provenance;
+  if (t) {
+    $("tk-wce").textContent = credits(t.weeklyCreditEquivalent.value);
+    $("tk-wce-usd").textContent = usd(t.weeklyUsd) + " / week";
+    $("tk-wce-b").textContent = t.weeklyCreditEquivalent.provenance;
+    $("tk-wtc").textContent = compact(t.weeklyTokenCapacity.value);
+    $("tk-wtc-usd").textContent = usd(t.usdPerMillionTokens) + " / 1M tokens";
+    $("tk-wtc-b").textContent = t.weeklyTokenCapacity.provenance;
+    $("tk-cqp").textContent = t.creditToQuotaParity.value.toFixed(2) + "%";
+    $("tk-cqp-detail").textContent = credits(t.purchasedCredits) + " credits = " + usd(t.parityUsd) + " · week ≈ " + usd(t.weeklyUsd);
+    $("tk-cqp-b").textContent = t.creditToQuotaParity.provenance;
+    $("tk-qwr").textContent = t.quotaWindowRatio.value.toFixed(3) + "×";
+    $("tk-qwr-detail").textContent = "≈ " + usd(t.fiveHourUsd) + " per 5 h";
+    $("tk-qwr-b").textContent = t.quotaWindowRatio.provenance;
+  } else {
+    ["tk-wce", "tk-wtc", "tk-cqp", "tk-qwr"].forEach((id) => { $(id).textContent = "—"; });
+    ["tk-wce-b", "tk-wtc-b", "tk-cqp-b", "tk-qwr-b"].forEach((id) => { $(id).textContent = "phase 4"; });
+    $("tk-wce-usd").textContent = "needs the ledger";
+    $("tk-wtc-usd").textContent = "";
+    $("tk-cqp-detail").textContent = "needs local token telemetry";
+    $("tk-qwr-detail").textContent = "needs snapshot history";
+  }
 
-  $("us-total").textContent = compact(s.usage.totalTokens);
-  $("us-hours").textContent = s.usage.activeHours + " / " + s.usage.windowHours + " h";
-  $("us-avg").textContent = compact(s.usage.averagePerActiveHour);
+  if (s.usage) {
+    $("us-total").textContent = compact(s.usage.totalTokens);
+    $("us-hours").textContent = s.usage.activeHours + " / " + s.usage.windowHours + " h";
+    $("us-avg").textContent = compact(s.usage.averagePerActiveHour);
+  } else {
+    $("us-total").textContent = "—";
+    $("us-hours").textContent = "—";
+    $("us-avg").textContent = "—";
+  }
 
   renderDonut(s.shares || []);
 }
@@ -324,7 +352,7 @@ async function hideWindow() {
   }
 }
 
-async function boot() {
+async function refresh() {
   if (window.__TAURI__?.core) {
     try {
       const data = await window.__TAURI__.core.invoke("snapshot");
@@ -335,6 +363,11 @@ async function boot() {
     }
   }
   render(DEMO);
+}
+
+async function boot() {
+  await refresh();
+  setInterval(refresh, 300000);
 }
 
 boot();
