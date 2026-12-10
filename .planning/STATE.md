@@ -5,7 +5,7 @@ milestone_name: milestone
 current_phase: 05
 current_phase_name: settings-provider-display-preferences
 status: complete
-stopped_at: Published v1.5.18 (build 26) — card opens Tokenomics, usage donut by source
+stopped_at: Published v1.5.19 (build 27) — whole OpenAI card clickable
 last_updated: "2026-12-10T00:00:00.000Z"
 last_activity: 2026-12-01
 last_activity_desc: v1.5.12 released and installed
