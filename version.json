@@ -1,6 +1,6 @@
 {
-  "latest": "1.5.18",
-  "build": 26,
-  "url": "https://github.com/fathur6/frontier-model-token-dashboard/releases/tag/v1.5.18",
-  "notes": "The OpenAI card always opens the Tokenomics tab, and a usage donut shows this week's token split across OpenCode, Codex and Hermes."
+  "latest": "1.5.19",
+  "build": 27,
+  "url": "https://github.com/fathur6/frontier-model-token-dashboard/releases/tag/v1.5.19",
+  "notes": "The OpenAI card is fully clickable now and opens Tokenomics directly, with a chevron so it reads as an entry point."
 }

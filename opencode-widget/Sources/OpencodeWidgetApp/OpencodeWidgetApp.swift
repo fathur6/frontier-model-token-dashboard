@@ -441,6 +441,9 @@ struct MenuContent: View {
                                 .font(.caption)
                                 .foregroundColor(.secondary)
                                 .monospacedDigit()
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 8, weight: .semibold))
+                                .foregroundColor(.secondary)
                         }
                         ForEach(Self.quotaRows(menuState.openAIQuota)) { row in
                             VStack(alignment: .leading, spacing: 4) {
@@ -464,10 +467,12 @@ struct MenuContent: View {
                     .padding(8)
                 }
                 .buttonStyle(.plain)
+                .contentShape(Rectangle())
                 .background(Color.primary.opacity(0.06))
                 .cornerRadius(6)
                 .padding(.horizontal, 12)
                 .padding(.top, 8)
+                .help("Open Tokenomics")
             }
 
             HStack {
