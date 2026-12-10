@@ -97,6 +97,30 @@ impl Ledger {
         Ok(())
     }
 
+    /// Stores one hour of processed tokens so the usage chart has a durable
+    /// series. The column name is chosen from a fixed match, never interpolated
+    /// from user data.
+    pub fn record_usage_hour(
+        &self,
+        hour: i64,
+        provider: &str,
+        tokens: i64,
+    ) -> rusqlite::Result<()> {
+        let column = if provider == "openAI" {
+            "openai_input_tokens"
+        } else {
+            "deepseek_input_tokens"
+        };
+        let sql = format!(
+            "INSERT INTO quota_snapshots(hour, {column}, source, recorded_at)
+             VALUES(?1, ?2, 'usage', ?3)
+             ON CONFLICT(hour) DO UPDATE SET {column} = excluded.{column}"
+        );
+        self.connection
+            .execute(&sql, params![iso(hour), tokens.max(0), iso(hour)])?;
+        Ok(())
+    }
+
     /// Points from `since` onward, oldest first.
     pub fn recent(&self, since: i64) -> rusqlite::Result<Vec<Point>> {
         let mut statement = self.connection.prepare(

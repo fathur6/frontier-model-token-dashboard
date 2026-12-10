@@ -10,6 +10,7 @@ mod auth;
 mod ledger;
 mod model;
 mod providers;
+mod usage_reader;
 
 use model::Snapshot;
 use tauri::{

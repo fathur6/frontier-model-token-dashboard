@@ -3,13 +3,15 @@
 //!
 //! No credential, token or account identifier is ever logged.
 
+use std::collections::HashMap;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::Deserialize;
 
 use crate::auth::{self, KeySource};
 use crate::ledger;
-use crate::model::{OpenAICard, QuotaWindow, Snapshot};
+use crate::model::{OpenAICard, QuotaWindow, Share, Snapshot, Usage};
+use crate::usage_reader::{self, Provider};
 
 const DEEPSEEK_BALANCE: &str = "https://api.deepseek.com/user/balance";
 const MINIMAX_CREDIT: &str = "https://platform.minimax.io/account/query_balance";
@@ -98,7 +100,76 @@ pub async fn build() -> Snapshot {
     snapshot
 }
 
-/// Persists this reading and returns the retained window for the charts.
+/// Reads local telemetry, stores the hourly series and fills the usage block.
+fn ingest_usage(snapshot: &mut Snapshot, store: &ledger::Ledger) {
+    let observations = usage_reader::read_all(snapshot.refreshed_at);
+    if observations.is_empty() {
+        return;
+    }
+
+    let mut hourly: HashMap<(i64, &'static str), i64> = HashMap::new();
+    for row in &observations {
+        *hourly.entry((row.hour, row.provider.key())).or_insert(0) += row.tokens;
+    }
+    for ((hour, provider), tokens) in &hourly {
+        if let Err(error) = store.record_usage_hour(*hour, provider, *tokens) {
+            snapshot
+                .warnings
+                .push(format!("ledger usage write {error}"));
+            break;
+        }
+    }
+
+    // Weekly window: the OpenAI reset minus 168 hours.
+    let reset = snapshot
+        .openai
+        .weekly
+        .reset_at
+        .unwrap_or(snapshot.refreshed_at);
+    let window_start = reset - 168 * 3_600;
+
+    let mut per_hour: HashMap<i64, i64> = HashMap::new();
+    let mut by_source: HashMap<&'static str, i64> = HashMap::new();
+    for row in observations
+        .iter()
+        .filter(|row| row.provider == Provider::OpenAi)
+    {
+        if row.hour + 3_600 <= window_start {
+            continue;
+        }
+        *per_hour.entry(row.hour).or_insert(0) += row.tokens;
+        *by_source.entry(row.source.key()).or_insert(0) += row.tokens;
+    }
+    if per_hour.is_empty() {
+        return;
+    }
+
+    let total: i64 = per_hour.values().sum();
+    snapshot.usage = Some(Usage {
+        total_tokens: total as f64,
+        active_hours: per_hour.len() as i64,
+        window_hours: 168,
+        average_per_active_hour: total as f64 / per_hour.len() as f64,
+    });
+
+    let sum: i64 = by_source.values().sum();
+    if sum > 0 {
+        let mut shares: Vec<Share> = by_source
+            .iter()
+            .map(|(id, tokens)| Share {
+                id: (*id).to_string(),
+                tokens: *tokens as f64,
+                percent: *tokens as f64 / sum as f64 * 100.0,
+            })
+            .collect();
+        shares.sort_by(|a, b| {
+            b.tokens
+                .partial_cmp(&a.tokens)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
+        snapshot.shares = shares;
+    }
+}
 fn record_history(snapshot: &mut Snapshot) {
     let Some(path) = ledger::default_path() else {
         snapshot
@@ -123,6 +194,9 @@ fn record_history(snapshot: &mut Snapshot) {
     ) {
         snapshot.warnings.push(format!("ledger write {error}"));
     }
+
+    ingest_usage(snapshot, &store);
+
     if let Err(error) = store.prune(12, snapshot.refreshed_at) {
         snapshot.warnings.push(format!("ledger prune {error}"));
     }
