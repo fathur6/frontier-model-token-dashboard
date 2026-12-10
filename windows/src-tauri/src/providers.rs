@@ -8,6 +8,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use serde::Deserialize;
 
 use crate::auth::{self, KeySource};
+use crate::ledger;
 use crate::model::{OpenAICard, QuotaWindow, Snapshot};
 
 const DEEPSEEK_BALANCE: &str = "https://api.deepseek.com/user/balance";
@@ -93,7 +94,43 @@ pub async fn build() -> Snapshot {
             .push("openai: no ~/.codex/auth.json session; run `codex login`".into()),
     }
 
+    record_history(&mut snapshot);
     snapshot
+}
+
+/// Persists this reading and returns the retained window for the charts.
+fn record_history(snapshot: &mut Snapshot) {
+    let Some(path) = ledger::default_path() else {
+        snapshot
+            .warnings
+            .push("ledger: no local data directory".into());
+        return;
+    };
+    let store = match ledger::Ledger::open(&path) {
+        Ok(store) => store,
+        Err(error) => {
+            snapshot.warnings.push(format!("ledger open {error}"));
+            return;
+        }
+    };
+
+    let hour = snapshot.refreshed_at - snapshot.refreshed_at.rem_euclid(3_600);
+    if let Err(error) = store.record(
+        hour,
+        snapshot.deepseek.balance,
+        snapshot.openai.weekly.remaining_percent,
+        snapshot.openai.five_hour.remaining_percent,
+    ) {
+        snapshot.warnings.push(format!("ledger write {error}"));
+    }
+    if let Err(error) = store.prune(12, snapshot.refreshed_at) {
+        snapshot.warnings.push(format!("ledger prune {error}"));
+    }
+
+    match store.recent(snapshot.refreshed_at - 168 * 3_600) {
+        Ok(points) => snapshot.history = points,
+        Err(error) => snapshot.warnings.push(format!("ledger read {error}")),
+    }
 }
 
 async fn deepseek_balance(client: &reqwest::Client, key: &str) -> Result<f64, String> {

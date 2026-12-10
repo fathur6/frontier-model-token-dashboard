@@ -83,6 +83,11 @@
   .warn { font-size: 9px; line-height: 1.35; color: var(--orange); }
   .placeholder { color: var(--muted); font-size: 11px; text-align: center; padding: 26px 8px; line-height: 1.5; }
   .provenance { font-size: 9px; color: var(--muted); }
+  .chartCard { background: var(--card); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .chartCard svg { width: 100%; height: auto; display: block; }
+  .chartCard polyline { fill: none; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+  .chartCard text { fill: #9a9aa0; font-size: 7px; }
+  .legendSmall { font-size: 9px; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -131,9 +136,17 @@
 
   <div class="scroll">
     <section id="tab-charts">
-      <div class="placeholder">
-        Charts land in phase 2.<br />
-        The ledger and the 168-hour series move over with the Rust data layer.
+      <div class="chartCard">
+        <div class="row"><span class="label">Quota · 168 h</span><span class="muted" id="q-meta">—</span></div>
+        <svg id="q-svg" viewBox="0 0 320 120" preserveAspectRatio="none"></svg>
+        <div class="row legendSmall">
+          <span><span class="dot" style="background:#0a84ff"></span>DeepSeek USD</span>
+          <span><span class="dot" style="background:#30d158"></span>OpenAI remaining %</span>
+        </div>
+      </div>
+      <div class="chartCard">
+        <div class="row"><span class="label">Usage · 168 h</span><span class="muted" id="u-meta">local telemetry</span></div>
+        <svg id="u-svg" viewBox="0 0 320 90" preserveAspectRatio="none"></svg>
       </div>
     </section>
 
@@ -217,7 +230,16 @@ const DEMO = {
     { id: "codex", tokens: 42310000, percent: 74.2 },
     { id: "hermes", tokens: 12660000, percent: 22.2 },
     { id: "openCode", tokens: 2050000, percent: 3.6 }
-  ]
+  ],
+  history: (() => {
+    const now = Math.floor(Date.now() / 1000 / 3600) * 3600;
+    return Array.from({ length: 48 }, (_, i) => ({
+      hour: now - (47 - i) * 3600,
+      deepseekUsd: 12 - i * 0.02 + Math.sin(i / 4) * 0.3,
+      openaiPercent: Math.max(0, 100 - i * 2),
+      openaiTokens: i % 7 === 0 ? 0 : 900000 + (i * 137000) % 2600000
+    }));
+  })()
 };
 
 const $ = (id) => document.getElementById(id);
@@ -306,6 +328,7 @@ function render(s) {
   }
 
   renderDonut(s.shares || []);
+  renderCharts(s.history || []);
 }
 
 function renderDonut(shares) {
@@ -336,8 +359,85 @@ function renderDonut(shares) {
   });
 }
 
-document.querySelectorAll(".tabs button").forEach((button) => {
-  button.addEventListener("click", () => {
+function renderCharts(history) {
+  const points = (history || []).slice().sort((a, b) => a.hour - b.hour);
+  const qsvg = $("q-svg");
+  const usvg = $("u-svg");
+  qsvg.innerHTML = "";
+  usvg.innerHTML = "";
+
+  const W = 320;
+  const Hq = 120;
+  const Hu = 90;
+  const PAD = 8;
+  const t0 = points.length ? points[0].hour : 0;
+  const t1 = points.length ? points[points.length - 1].hour : 0;
+  const spanT = Math.max(3600, t1 - t0);
+
+  if (points.length < 2) {
+    $("q-meta").textContent = "collecting";
+    const note = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    note.setAttribute("x", "12");
+    note.setAttribute("y", String(Hq / 2));
+    note.textContent = "History builds as the app refreshes every 5 minutes.";
+    qsvg.appendChild(note);
+    $("u-meta").textContent = "no local telemetry yet";
+    return;
+  }
+
+  const draw = (svg, pick, color, height) => {
+    const values = points.map(pick).filter((v) => typeof v === "number" && isFinite(v));
+    if (values.length < 2) return null;
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+    const span = (max - min) || 1;
+    const coords = points
+      .map((p) => {
+        const v = pick(p);
+        if (typeof v !== "number" || !isFinite(v)) return null;
+        const x = PAD + ((p.hour - t0) / spanT) * (W - 2 * PAD);
+        const y = height - PAD - ((v - min) / span) * (height - 2 * PAD);
+        return x.toFixed(1) + "," + y.toFixed(1);
+      })
+      .filter(Boolean)
+      .join(" ");
+    const line = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+    line.setAttribute("points", coords);
+    line.setAttribute("stroke", color);
+    svg.appendChild(line);
+    return { min, max };
+  };
+
+  const ds = draw(qsvg, (p) => p.deepseekUsd, "#0a84ff", Hq);
+  const oa = draw(qsvg, (p) => p.openaiPercent, "#30d158", Hq);
+  const parts = [];
+  if (ds) parts.push("$" + ds.min.toFixed(2) + "–$" + ds.max.toFixed(2));
+  if (oa) parts.push(oa.min.toFixed(0) + "–" + oa.max.toFixed(0) + "%");
+  $("q-meta").textContent = parts.join(" · ") || "collecting";
+
+  const tokens = points.filter((p) => typeof p.openaiTokens === "number" && p.openaiTokens > 0);
+  if (tokens.length) {
+    const peak = Math.max(...tokens.map((p) => p.openaiTokens));
+    const barWidth = Math.max(1, ((W - 2 * PAD) / Math.max(points.length, 1)) * 0.8);
+    tokens.forEach((p) => {
+      const x = PAD + ((p.hour - t0) / spanT) * (W - 2 * PAD);
+      const barHeight = (p.openaiTokens / peak) * (Hu - 2 * PAD);
+      const bar = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      bar.setAttribute("x", x.toFixed(1));
+      bar.setAttribute("y", (Hu - PAD - barHeight).toFixed(1));
+      bar.setAttribute("width", barWidth.toFixed(1));
+      bar.setAttribute("height", barHeight.toFixed(1));
+      bar.setAttribute("fill", "#30d158");
+      bar.setAttribute("opacity", "0.75");
+      usvg.appendChild(bar);
+    });
+    $("u-meta").textContent = compact(peak) + " peak / hour";
+  } else {
+    $("u-meta").textContent = "local telemetry arrives in phase 3b";
+  }
+}
+
+document.querySelectorAll(".tabs button").forEach((button) => {  button.addEventListener("click", () => {
     document.querySelectorAll(".tabs button").forEach((b) => b.classList.remove("active"));
     button.classList.add("active");
     const target = button.dataset.tab;

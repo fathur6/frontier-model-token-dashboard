@@ -1,5 +1,7 @@
 use serde::Serialize;
 
+use crate::ledger::Point;
+
 #[derive(Serialize, Clone, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct ProviderCard {
@@ -79,5 +81,7 @@ pub struct Snapshot {
     /// Phase 3 — read from the ledger.
     pub usage: Option<Usage>,
     pub shares: Vec<Share>,
+    /// The retained hours the charts draw, oldest first.
+    pub history: Vec<Point>,
     pub warnings: Vec<String>,
 }

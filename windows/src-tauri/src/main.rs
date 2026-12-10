@@ -7,6 +7,7 @@
 //! phases 3 and 4 — see `docs/windows/SPEC.md`.
 
 mod auth;
+mod ledger;
 mod model;
 mod providers;
 
