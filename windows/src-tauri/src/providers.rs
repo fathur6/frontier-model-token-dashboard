@@ -11,6 +11,7 @@ use serde::Deserialize;
 use crate::auth::{self, KeySource};
 use crate::ledger;
 use crate::model::{OpenAICard, QuotaWindow, Share, Snapshot, Usage};
+use crate::report;
 use crate::tokenomics;
 use crate::update;
 use crate::usage_reader::{self, Provider};
@@ -242,6 +243,8 @@ fn record_history(snapshot: &mut Snapshot) {
         Ok(points) => snapshot.history = points,
         Err(error) => snapshot.warnings.push(format!("ledger read {error}")),
     }
+
+    snapshot.report = report::maybe_generate(&store, snapshot.refreshed_at);
 }
 
 async fn deepseek_balance(client: &reqwest::Client, key: &str) -> Result<f64, String> {

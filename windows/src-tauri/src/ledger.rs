@@ -184,6 +184,47 @@ impl Ledger {
         rows.collect()
     }
 
+    /// Points inside `[from, to)`, oldest first.
+    pub fn rows_between(&self, from: i64, to: i64) -> rusqlite::Result<Vec<Point>> {
+        let mut statement = self.connection.prepare(
+            "SELECT hour, deepseek_usd, openai_percent, openai_input_tokens
+             FROM quota_snapshots WHERE hour >= ?1 AND hour < ?2 ORDER BY hour ASC",
+        )?;
+        let rows = statement.query_map(params![iso(from), iso(to)], |row| {
+            let hour: String = row.get(0)?;
+            Ok(Point {
+                hour: parse_iso(&hour).unwrap_or(0),
+                deepseek_usd: row.get(1)?,
+                openai_percent: row.get(2)?,
+                openai_tokens: row.get(3)?,
+            })
+        })?;
+        rows.collect()
+    }
+
+    pub fn is_month_reported(&self, yyyy_mm: &str) -> rusqlite::Result<bool> {
+        self.connection
+            .query_row(
+                "SELECT 1 FROM quota_month_mark WHERE yyyy_mm = ?1",
+                params![yyyy_mm],
+                |_| Ok(()),
+            )
+            .map(|_| true)
+            .or_else(|error| match error {
+                rusqlite::Error::QueryReturnedNoRows => Ok(false),
+                other => Err(other),
+            })
+    }
+
+    pub fn mark_month_reported(&self, yyyy_mm: &str) -> rusqlite::Result<()> {
+        self.connection.execute(
+            "INSERT INTO quota_month_mark(yyyy_mm, emailed_at) VALUES(?1, ?2)
+             ON CONFLICT(yyyy_mm) DO UPDATE SET emailed_at = excluded.emailed_at",
+            params![yyyy_mm, iso(OffsetDateTime::now_utc().unix_timestamp())],
+        )?;
+        Ok(())
+    }
+
     /// Twelve months by default, measured from the first day of the cutoff month.
     pub fn prune(&self, months: i32, now: i64) -> rusqlite::Result<()> {
         let cutoff = now - i64::from(months) * 30 * 24 * 3_600;

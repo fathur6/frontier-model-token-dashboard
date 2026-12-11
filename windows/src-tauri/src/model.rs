@@ -1,6 +1,7 @@
 use serde::Serialize;
 
 use crate::ledger::Point;
+use crate::report::ReportInfo;
 use crate::update::UpdateInfo;
 
 #[derive(Serialize, Clone, Default)]
@@ -86,5 +87,7 @@ pub struct Snapshot {
     pub history: Vec<Point>,
     /// A newer release, once a day at most.
     pub update: Option<UpdateInfo>,
+    /// The last completed month's archive, once written.
+    pub report: Option<ReportInfo>,
     pub warnings: Vec<String>,
 }

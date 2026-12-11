@@ -10,6 +10,7 @@ mod auth;
 mod ledger;
 mod model;
 mod providers;
+mod report;
 mod tokenomics;
 mod update;
 mod usage_reader;
@@ -36,6 +37,11 @@ fn dismiss_update(version: String) {
 #[tauri::command]
 fn open_release(url: String) {
     update::open_release(&url);
+}
+
+#[tauri::command]
+fn open_report(path: String) {
+    report::open_report(&path);
 }
 
 /// A 32×32 mark drawn in memory so the build needs no icon pipeline.
@@ -75,7 +81,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             snapshot,
             dismiss_update,
-            open_release
+            open_release,
+            open_report
         ])
         .setup(|app| {
             let open = MenuItem::with_id(app, "open", "Open dashboard", true, None::<&str>)?;
