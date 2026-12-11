@@ -4,9 +4,9 @@
   "url": "https://github.com/fathur6/frontier-model-token-dashboard/releases/tag/v1.5.19",
   "notes": "The OpenAI card is fully clickable now and opens Tokenomics directly, with a chevron so it reads as an entry point.",
   "windows": {
-    "latest": "0.3.0",
-    "build": 3,
-    "url": "https://github.com/fathur6/frontier-model-token-dashboard/releases/tag/win-v0.3.0",
-    "notes": "Daily update check with a dismissable prompt; everything from 0.2.0 unchanged."
+    "latest": "1.5.20",
+    "build": 28,
+    "url": "https://github.com/fathur6/frontier-model-token-dashboard/releases/tag/win-v1.5.20",
+    "notes": "Charts pan by one day and hover reports the hour, both providers and that hour's tokens."
   }
 }
