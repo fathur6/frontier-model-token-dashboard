@@ -1,6 +1,63 @@
 # Frontier Model Token Dashboard
 
-macOS menu bar app that tracks DeepSeek, MiniMax and ChatGPT Plus usage in one place: balances, remaining quota, and token trends across OpenCode, Codex and Hermes.
+Tray app for **macOS and Windows** that tracks frontier-model spend in one place:
+DeepSeek and MiniMax balances, the ChatGPT Plus quota with its tokenomics, and
+how many tokens your local tools actually processed.
+
+macOS is Swift/SwiftUI (`opencode-widget/`); Windows is Tauri 2 (`windows/`). Both
+read the same provider endpoints and keep the same SQLite ledger schema, so
+history is portable between them.
+
+## Screenshots
+
+### Windows — Tokenomics
+
+![Windows tray panel showing the Tokenomics tab](docs/images/windows-tokenomics.png)
+
+*Live readings from a real account: weekly credit equivalent, token capacity,
+credit-to-quota parity and the measured quota-window ratio, with the month-end
+report and update rows underneath.*
+
+## What it does
+
+### Provider cards
+DeepSeek balance and MiniMax credit, each with its ringgit estimate. MiniMax can
+show API credit, Coding Plan prompts, or both — they are separate products, so a
+balance-only account no longer reads "Prompts unavailable".
+
+### Quota with a reset timeline
+ChatGPT Plus is shown as two rows — the **5-hour** window and the **weekly**
+(168 h) window — each with its remaining percentage, a bar, a server-anchored
+elapsed marker and the local reset time. Windows are classified by
+`limit_window_seconds`, so a reordered payload cannot mislabel them.
+
+### Tokenomics
+Four metrics, each labelled `measured`, `modelled` or `provisional`:
+
+| Metric | Meaning |
+|---|---|
+| Weekly Credit Equivalent | credits needed to reproduce the weekly quota |
+| Weekly Token Capacity | tokens that quota supports at a 15 : 80 : 5 mix |
+| Credit-to-Quota Parity | what a purchased balance is worth against the week |
+| Quota Window Ratio | the 5-hour quota as a fraction of the weekly one |
+
+Every credit figure also shows its USD value at **500 credits = $20**. The ratio
+is measured from this account's own ledger intervals; a reset never enters the
+sample.
+
+### Usage and history
+Tokens processed this week, active hours, average and peak, split by source —
+**OpenCode, Codex and Hermes** — de-duplicated so a mirrored session is counted
+once. A 720-hour ledger feeds a 168-hour chart you can pan a day at a time and
+hover for that hour's values.
+
+### Month-end report
+The last completed month is archived as CSV and emailed when SMTP is configured.
+A failed send keeps the month unmarked so the next refresh retries.
+
+### Updates
+Both apps check `version.json` once a day and show a dismissable
+`vX.Y.Z available` row that opens the release page. Nothing installs itself.
 
 ## Credits
 
