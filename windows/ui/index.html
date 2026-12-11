@@ -87,7 +87,12 @@
   .update button:hover { text-decoration: underline; }
   .placeholder { color: var(--muted); font-size: 11px; text-align: center; padding: 26px 8px; line-height: 1.5; }
   .provenance { font-size: 9px; color: var(--muted); }
-  .chartCard { background: var(--card); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .chartCard { background: var(--card); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; position: relative; }
+  .chartNav { display: flex; align-items: center; gap: 6px; font-size: 9px; color: var(--muted); }
+  .chartNav span { flex: 1; text-align: center; }
+  .chartNav button { border: 0; background: rgba(255,255,255,.08); color: var(--text); border-radius: 5px; font-size: 10px; padding: 2px 7px; cursor: pointer; }
+  .chartNav button:disabled { opacity: .35; cursor: default; }
+  .tip { position: absolute; left: 8px; right: 8px; bottom: 8px; background: rgba(20,20,22,.94); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; font-size: 9px; color: var(--text); pointer-events: none; }
   .chartCard svg { width: 100%; height: auto; display: block; }
   .chartCard polyline { fill: none; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
   .chartCard text { fill: #9a9aa0; font-size: 7px; }
@@ -140,6 +145,12 @@
 
   <div class="scroll">
     <section id="tab-charts">
+      <div class="chartNav">
+        <button id="chart-prev" type="button" title="Earlier">‹</button>
+        <span id="chart-range">—</span>
+        <button id="chart-next" type="button" title="Later">›</button>
+        <button id="chart-latest" type="button">Latest</button>
+      </div>
       <div class="chartCard">
         <div class="row"><span class="label">Quota · 168 h</span><span class="muted" id="q-meta">—</span></div>
         <svg id="q-svg" viewBox="0 0 320 120" preserveAspectRatio="none"></svg>
@@ -147,6 +158,7 @@
           <span><span class="dot" style="background:#0a84ff"></span>DeepSeek USD</span>
           <span><span class="dot" style="background:#30d158"></span>OpenAI remaining %</span>
         </div>
+        <div class="tip" id="q-tip" hidden></div>
       </div>
       <div class="chartCard">
         <div class="row"><span class="label">Usage · 168 h</span><span class="muted" id="u-meta">local telemetry</span></div>
@@ -385,12 +397,40 @@ function renderDonut(shares) {
   });
 }
 
+let chartOffsetHours = 0;
+let chartHistory = [];
+let chartWindow = [];
+
 function renderCharts(history) {
-  const points = (history || []).slice().sort((a, b) => a.hour - b.hour);
+  chartHistory = (history || []).slice().sort((a, b) => a.hour - b.hour);
+  drawCharts();
+}
+
+function visiblePoints() {
+  if (!chartHistory.length) return [];
+  const newest = chartHistory[chartHistory.length - 1].hour;
+  const end = newest - chartOffsetHours * 3600;
+  const start = end - 167 * 3600;
+  return chartHistory.filter((p) => p.hour >= start && p.hour <= end);
+}
+
+function maxOffsetHours() {
+  if (chartHistory.length < 2) return 0;
+  const span = (chartHistory[chartHistory.length - 1].hour - chartHistory[0].hour) / 3600;
+  return Math.max(0, Math.floor((span - 167) / 24) * 24);
+}
+
+function drawCharts() {
+  const points = visiblePoints();
+  chartWindow = points;
   const qsvg = $("q-svg");
   const usvg = $("u-svg");
   qsvg.innerHTML = "";
   usvg.innerHTML = "";
+
+  $("chart-prev").disabled = chartOffsetHours >= maxOffsetHours();
+  $("chart-next").disabled = chartOffsetHours <= 0;
+  $("chart-latest").disabled = chartOffsetHours <= 0;
 
   const W = 320;
   const Hq = 120;
@@ -402,6 +442,7 @@ function renderCharts(history) {
 
   if (points.length < 2) {
     $("q-meta").textContent = "collecting";
+    $("chart-range").textContent = "—";
     const note = document.createElementNS("http://www.w3.org/2000/svg", "text");
     note.setAttribute("x", "12");
     note.setAttribute("y", String(Hq / 2));
@@ -410,6 +451,11 @@ function renderCharts(history) {
     $("u-meta").textContent = "no local telemetry yet";
     return;
   }
+
+  $("chart-range").textContent =
+    new Date(t0 * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" }) +
+    " – " +
+    new Date(t1 * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 
   const draw = (svg, pick, color, height) => {
     const values = points.map(pick).filter((v) => typeof v === "number" && isFinite(v));
@@ -441,6 +487,15 @@ function renderCharts(history) {
   if (oa) parts.push(oa.min.toFixed(0) + "–" + oa.max.toFixed(0) + "%");
   $("q-meta").textContent = parts.join(" · ") || "collecting";
 
+  const crosshair = document.createElementNS("http://www.w3.org/2000/svg", "line");
+  crosshair.setAttribute("id", "q-cross");
+  crosshair.setAttribute("y1", "6");
+  crosshair.setAttribute("y2", String(Hq - 6));
+  crosshair.setAttribute("stroke", "rgba(255,255,255,.45)");
+  crosshair.setAttribute("stroke-width", "1");
+  crosshair.setAttribute("visibility", "hidden");
+  qsvg.appendChild(crosshair);
+
   const tokens = points.filter((p) => typeof p.openaiTokens === "number" && p.openaiTokens > 0);
   if (tokens.length) {
     const peak = Math.max(...tokens.map((p) => p.openaiTokens));
@@ -462,6 +517,65 @@ function renderCharts(history) {
     $("u-meta").textContent = "local telemetry arrives in phase 3b";
   }
 }
+
+function nearestPoint(fraction) {
+  if (chartWindow.length < 2) return null;
+  const first = chartWindow[0].hour;
+  const last = chartWindow[chartWindow.length - 1].hour;
+  const target = first + (last - first) * fraction;
+  let best = chartWindow[0];
+  for (const point of chartWindow) {
+    if (Math.abs(point.hour - target) < Math.abs(best.hour - target)) best = point;
+  }
+  return best;
+}
+
+$("q-svg").addEventListener("mousemove", (event) => {
+  const svg = $("q-svg");
+  const rect = svg.getBoundingClientRect();
+  if (!rect.width) return;
+  const fraction = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+  const point = nearestPoint(fraction);
+  const cross = document.getElementById("q-cross");
+  const tip = $("q-tip");
+  if (!point || !cross) return;
+
+  const first = chartWindow[0].hour;
+  const last = chartWindow[chartWindow.length - 1].hour;
+  const x = 8 + ((point.hour - first) / Math.max(3600, last - first)) * (320 - 16);
+  cross.setAttribute("x1", x.toFixed(1));
+  cross.setAttribute("x2", x.toFixed(1));
+  cross.setAttribute("visibility", "visible");
+
+  const when = new Date(point.hour * 1000).toLocaleString(undefined, {
+    month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
+  });
+  const rows = [when];
+  if (typeof point.deepseekUsd === "number") rows.push("DeepSeek " + usd(point.deepseekUsd));
+  if (typeof point.openaiPercent === "number") rows.push("OpenAI " + point.openaiPercent.toFixed(1) + "%");
+  if (typeof point.openaiTokens === "number" && point.openaiTokens > 0) rows.push(compact(point.openaiTokens) + " tokens");
+  tip.textContent = rows.join(" · ");
+  tip.hidden = false;
+});
+
+$("q-svg").addEventListener("mouseleave", () => {
+  const cross = document.getElementById("q-cross");
+  if (cross) cross.setAttribute("visibility", "hidden");
+  $("q-tip").hidden = true;
+});
+
+$("chart-prev").addEventListener("click", () => {
+  chartOffsetHours = Math.min(maxOffsetHours(), chartOffsetHours + 24);
+  drawCharts();
+});
+$("chart-next").addEventListener("click", () => {
+  chartOffsetHours = Math.max(0, chartOffsetHours - 24);
+  drawCharts();
+});
+$("chart-latest").addEventListener("click", () => {
+  chartOffsetHours = 0;
+  drawCharts();
+});
 
 document.querySelectorAll(".tabs button").forEach((button) => {  button.addEventListener("click", () => {
     document.querySelectorAll(".tabs button").forEach((b) => b.classList.remove("active"));

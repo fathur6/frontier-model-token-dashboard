@@ -1,7 +1,7 @@
 {
   "name": "frontier-widget-windows",
   "private": true,
-  "version": "0.3.0",
+  "version": "1.5.20",
   "description": "Windows tray build of the Frontier Model Token Dashboard",
   "scripts": {
     "tauri": "tauri",

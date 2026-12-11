@@ -238,7 +238,7 @@ fn record_history(snapshot: &mut Snapshot) {
         snapshot.warnings.push(format!("ledger prune {error}"));
     }
 
-    match store.recent(snapshot.refreshed_at - 168 * 3_600) {
+    match store.recent(snapshot.refreshed_at - 720 * 3_600) {
         Ok(points) => snapshot.history = points,
         Err(error) => snapshot.warnings.push(format!("ledger read {error}")),
     }

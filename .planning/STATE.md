@@ -5,7 +5,7 @@ milestone_name: milestone
 current_phase: 05
 current_phase_name: settings-provider-display-preferences
 status: complete
-stopped_at: Published v1.5.19 (build 27) — whole OpenAI card clickable
+stopped_at: Windows 1.5.20 (build 28) — chart hover and pan; both apps now share one version sequence
 last_updated: "2026-12-10T00:00:00.000Z"
 last_activity: 2026-12-01
 last_activity_desc: v1.5.12 released and installed
@@ -148,5 +148,6 @@ Housekeeping: the superseded local branch `backup/dfc-local-popup` (`7111480`) w
 Feature: DAF-74 tokenomics panel implemented in `7a386c9` — four GPT-6.2 Sol metrics with USD at $0.04/credit, measured QWR and modelled WCE, 332 tests green. Not released; needs a version bump, DMG/ZIP, Linear update and tag.
 Removed: DAF-75 withdrew the iOS companion, Scriptable widget and their docs (22 files) at Aman's request; macOS behaviour unchanged.
 Released v1.5.13 (build 21) on 2026-12-10 via the tag-last checklist: 337 tests green, DMG `611d20d9…` and ZIP `321e5f5a…` verified, manifest pushed to `main` before the tag, and this Mac updated from the published GitHub asset with `quota.db` intact at 1,323 rows.
-Windows: DAF-84 scaffold + DAF-85 live provider reads pushed (0539f36); Rust 1.100.1 installed locally; no Windows installer built yet.
+Windows: phases 1-5 complete and released (win-v0.3.0). DAF-84..90 cover scaffold, live reads, ledger, telemetry, tokenomics and the update check. Rust 1.100.1 installed locally; cargo test 17/17.
+Versioning: Windows now follows the macOS sequence — 1.5.20 (28) is the next Windows build, adjacent to macOS 1.5.19 (27), with version.json carrying both blocks.
 Resume file: .planning/quick/261201-cred-credential-source-reporting/261201-cred-SUMMARY.md

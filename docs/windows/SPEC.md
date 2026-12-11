@@ -114,7 +114,16 @@ Rules that keep the two apps honest:
 | 3a ✅ | Ledger (same schema), hourly recording, 168-hour Quota chart | History survives restart |
 | 3b ✅ | `LocalUsageReader` port: OpenCode DB, Codex JSONL, Hermes DB, de-duplication | Real token totals match macOS |
 | 4 ✅ | Tokenomics from telemetry (WCE, WTC, CQP, QWR) plus the by-source donut | Numbers match the macOS panel |
-| 5 ✅ | Daily update check against `version.json`, dismissable row, optional signing hook | Users notified; unsigned builds still install || 4 | Tokenomics from real telemetry, donut by source | WCE/QWR computed, not representative |
+| 5 ✅ | Daily update check against `version.json`, dismissable row, optional signing hook | Users notified; unsigned builds still install |
+
+### Version numbering
+
+Both apps share **one sequence**: Windows follows the macOS version and build,
+even when a release only touches one platform. macOS 1.5.19 (27) and Windows
+1.5.20 (28) are therefore adjacent builds, not competing schemes.
+
+The manifest keeps two blocks because the two apps read different ones, but the
+numbers they carry come from the same counter.| 4 | Tokenomics from real telemetry, donut by source | WCE/QWR computed, not representative |
 | 5 | Update check, NSIS polish, code signing | Users notified; SmartScreen clean |
 
 ## 8. Risks
