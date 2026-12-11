@@ -4,9 +4,9 @@
   "url": "https://github.com/fathur6/frontier-model-token-dashboard/releases/tag/v1.5.19",
   "notes": "The OpenAI card is fully clickable now and opens Tokenomics directly, with a chevron so it reads as an entry point.",
   "windows": {
-    "latest": "1.5.20",
-    "build": 28,
-    "url": "https://github.com/fathur6/frontier-model-token-dashboard/releases/tag/win-v1.5.20",
-    "notes": "Charts pan by one day and hover reports the hour, both providers and that hour's tokens."
+    "latest": "1.5.21",
+    "build": 29,
+    "url": "https://github.com/fathur6/frontier-model-token-dashboard/releases/tag/win-v1.5.21",
+    "notes": "Month-end report archived and emailed over SMTP when configured."
   }
 }
