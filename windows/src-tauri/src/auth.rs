@@ -51,6 +51,12 @@ pub fn stored_key(provider: &str) -> Option<String> {
         .filter(|key| !key.is_empty())
 }
 
+/// A secret from the widget store with no legacy fallback — used for the SMTP
+/// password, which has no equivalent in OpenCode's auth file.
+pub fn stored_secret(name: &str) -> Option<String> {
+    stored_key(name)
+}
+
 pub enum KeySource {
     Widget,
     Legacy,

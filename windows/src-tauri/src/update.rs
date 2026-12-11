@@ -15,7 +15,7 @@ const INTERVAL_SECONDS: i64 = 24 * 3_600;
 
 /// Bumped alongside the crate version; the manifest compares marketing version
 /// first and this build number second.
-pub const WINDOWS_BUILD: i64 = 28;
+pub const WINDOWS_BUILD: i64 = 29;
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]

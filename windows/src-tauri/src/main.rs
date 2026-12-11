@@ -8,6 +8,7 @@
 
 mod auth;
 mod ledger;
+mod mail;
 mod model;
 mod providers;
 mod report;

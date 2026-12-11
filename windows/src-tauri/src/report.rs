@@ -8,6 +8,7 @@ use serde::Serialize;
 use time::{format_description::FormatItem, macros::format_description, OffsetDateTime};
 
 use crate::ledger::{self, Ledger, Point};
+use crate::mail;
 
 const MONTH_FORMAT: &[FormatItem<'static>] = format_description!("[year]-[month]");
 
@@ -77,41 +78,88 @@ fn csv(rows: &[Point]) -> String {
 }
 
 /// Generates the report for the last completed month when it is due and not
-/// already archived. Returns `None` when there is nothing to do.
-pub fn maybe_generate(store: &Ledger, now: i64) -> Option<ReportInfo> {
-    let moment = OffsetDateTime::from_unix_timestamp(now).ok()?;
-    let local = OffsetDateTime::now_local().unwrap_or(moment);
-    let (start, end) = month_bounds(local)?;
-    let month = start.format(MONTH_FORMAT).ok()?;
+/// already archived. Returns the report plus any delivery warning.
+pub fn maybe_generate(store: &Ledger, now: i64) -> (Option<ReportInfo>, Vec<String>) {
+    let mut warnings = Vec::new();
 
-    if store.is_month_reported(&month).ok()? {
-        return None;
+    let (Some(moment), Some(dir)) = (
+        OffsetDateTime::from_unix_timestamp(now).ok(),
+        ledger::data_dir(),
+    ) else {
+        return (None, warnings);
+    };
+    let local = OffsetDateTime::now_local().unwrap_or(moment);
+    let Some((start, end)) = month_bounds(local) else {
+        return (None, warnings);
+    };
+    let Ok(month) = start.format(MONTH_FORMAT) else {
+        return (None, warnings);
+    };
+
+    if store.is_month_reported(&month).unwrap_or(true) {
+        return (None, warnings);
     }
 
-    let rows = store
-        .rows_between(start.unix_timestamp(), end.unix_timestamp())
-        .ok()?;
+    let Ok(rows) = store.rows_between(start.unix_timestamp(), end.unix_timestamp()) else {
+        return (None, warnings);
+    };
     // A month with no recorded hours is not a report; leave it unmarked so a
     // later refresh can still pick it up.
     if rows.is_empty() {
-        return None;
+        return (None, warnings);
     }
 
-    let dir = ledger::data_dir()?.join("reports");
-    std::fs::create_dir_all(&dir).ok()?;
-    let path = dir.join(format!("frontier-report-{month}.csv"));
-    std::fs::write(&path, csv(&rows)).ok()?;
-
-    store.mark_month_reported(&month).ok()?;
+    let label = label_for(start);
+    let contents = csv(&rows);
+    let reports = dir.join("reports");
+    if std::fs::create_dir_all(&reports).is_err() {
+        return (None, warnings);
+    }
+    let file_name = format!("frontier-report-{month}.csv");
+    let path = reports.join(&file_name);
+    if std::fs::write(&path, &contents).is_err() {
+        return (None, warnings);
+    }
 
     let total_tokens: i64 = rows.iter().filter_map(|row| row.openai_tokens).sum();
-    Some(ReportInfo {
-        month,
-        label: label_for(start),
-        path: path.to_string_lossy().to_string(),
-        rows: rows.len(),
-        total_tokens,
-    })
+
+    // Delivery is optional. With no transport configured the archive is final;
+    // with one configured, a failed send keeps the month unmarked so the next
+    // refresh retries rather than losing it.
+    let config = mail::load_config();
+    let delivered = match &config {
+        Some(config) => {
+            let subject = format!("Frontier usage report — {label}");
+            let body = format!(
+                "Attached: the {label} usage report.\n\n{} hourly rows · {} OpenAI tokens.\n",
+                rows.len(),
+                total_tokens
+            );
+            match mail::send_report(config, &subject, &body, &file_name, &contents) {
+                Ok(()) => true,
+                Err(error) => {
+                    warnings.push(format!("report email failed: {error}"));
+                    false
+                }
+            }
+        }
+        None => true,
+    };
+
+    if delivered {
+        let _ = store.mark_month_reported(&month);
+    }
+
+    (
+        Some(ReportInfo {
+            month,
+            label,
+            path: path.to_string_lossy().to_string(),
+            rows: rows.len(),
+            total_tokens,
+        }),
+        warnings,
+    )
 }
 
 /// Opens a generated report, refusing any path outside the reports directory.

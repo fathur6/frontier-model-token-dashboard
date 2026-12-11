@@ -244,7 +244,9 @@ fn record_history(snapshot: &mut Snapshot) {
         Err(error) => snapshot.warnings.push(format!("ledger read {error}")),
     }
 
-    snapshot.report = report::maybe_generate(&store, snapshot.refreshed_at);
+    let (report, report_warnings) = report::maybe_generate(&store, snapshot.refreshed_at);
+    snapshot.report = report;
+    snapshot.warnings.extend(report_warnings);
 }
 
 async fn deepseek_balance(client: &reqwest::Client, key: &str) -> Result<f64, String> {
